@@ -21,7 +21,11 @@ button,
   transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   user-select: none;
 }
-
+body.no-liquid-glass,
+body.no-liquid-glass * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
 button:hover,
 .btn:hover,
 .tab-btn:hover {

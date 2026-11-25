@@ -305,6 +305,7 @@
   function initLocalPreferences() {
     const autoplayCheck = document.getElementById("pref-autoplay-check");
     const reducedMotionCheck = document.getElementById("pref-reduced-motion");
+    const liquidGlassCheck = document.getElementById("pref-liquid-glass-check");
     const openRulesBtn = document.getElementById("open-rules-again-btn");
     const navRange = document.getElementById("pref-nav-height-range");
     const navValueEl = document.getElementById("pref-nav-height-value");
@@ -348,6 +349,7 @@
     });
 
     const autoplayVal = localStorage.getItem("vv_autoplay") !== "false";
+    const liquidGlassVal = localStorage.getItem("vv_liquid-glass") !== "false";
     const storedReduced = localStorage.getItem("vv_reduced_motion");
     const systemReducedQuery = global.matchMedia?.("(prefers-reduced-motion: reduce)");
     const initialReduced =
@@ -371,7 +373,27 @@
         global.VVBus?.emit("prefs:updated");
       });
     }
+     if (liquidGlassCheck) {
+    liquidGlassCheck.checked = liquidGlassVal;
 
+    document.body.classList.toggle(
+        "no-liquid-glass",
+        !liquidGlassVal
+    );
+
+    liquidGlassCheck.addEventListener("change", () => {
+        const enabled = liquidGlassCheck.checked;
+
+        localStorage.setItem("vv_liquid-glass", String(enabled));
+
+        document.body.classList.toggle(
+            "no-liquid-glass",
+            !enabled
+        );
+
+        global.VVBus?.emit("prefs:updated");
+    });
+}
     systemReducedQuery?.addEventListener?.("change", (e) => {
       if (localStorage.getItem("vv_reduced_motion") === null) {
         document.body.classList.toggle("reduced-motion", e.matches);
@@ -382,6 +404,7 @@
 
     global.VVBus?.on("prefs:updated", () => {
       if (autoplayCheck) autoplayCheck.checked = localStorage.getItem("vv_autoplay") !== "false";
+      if (liquidGlassCheck) liquidGlassCheck.checked = localStorage.getItem("vv_liquid-glass") !== "false";
       if (reducedMotionCheck) reducedMotionCheck.checked = document.body.classList.contains("reduced-motion");
     });
 

@@ -199,6 +199,7 @@
                   ),
                   buildSwitchRow("pref-autoplay", "Автовідтворення відео при відкритті", "pref-autoplay-check"),
                   buildSwitchRow("pref-reduced-motion", "Зменшений рух і спрощена анімація", "pref-reduced-motion"),
+                  buildSwitchRow("pref-liquid-glass", "Liquid Glass", "pref-liquid-glass-check"),
                   el(
                     "div",
                     {

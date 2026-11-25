@@ -526,20 +526,7 @@ button.search-close-btn:hover {
   background-color: var(--accent-soft);
 }
 
-.bottom-dock-wrap {
-  position: fixed;
-  bottom: max(12px, env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translate3d(-50%, 0, 0);
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: calc(100vw - 20px);
-  opacity: 1;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
-  will-change: transform, opacity;
-}
+
 
 .bottom-dock-wrap.is-scroll-hidden {
   transform: translate3d(-50%, calc(100% + 28px), 0);
@@ -591,6 +578,16 @@ button.search-close-btn:hover {
 }
 
 .smart-menu {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 1000;
+  gap: 10px;
+  
+  opacity: 1;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  will-change: transform, opacity;
   background-color: var(--glass-bg-strong);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -600,9 +597,8 @@ button.search-close-btn:hover {
   display: flex;
   align-items: center;
   gap: 4px;
-  box-shadow: var(--glass-highlight), var(--shadow-lg);
-  overflow-x: auto;
-  scrollbar-width: none;
+  
+  
 }
 
 .smart-menu::-webkit-scrollbar {
@@ -645,17 +641,22 @@ button.search-close-btn:hover {
 }
 
 #plus-button {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  right: 1%;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 1000;
+  gap: 10px;
+  opacity: 1;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  will-change: transform, opacity;
   background-color: var(--glass-bg-strong);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--accent-border);
-  color: #ffffff;
-  padding: 0;
-  box-shadow: var(--glass-highlight), var(--shadow-lg);
-  flex-shrink: 0;
+  border: 1px solid var(--glass-border-strong);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
 }
 
 #plus-button:hover {
