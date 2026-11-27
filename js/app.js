@@ -80,6 +80,7 @@
     currentModerationStatus: "active",
     subscribedUids: new Set(),
     allVideosMap: {},
+    allPublicUsersMap: {},
     allPhotosMap: {},
 
     isAuthorized() {

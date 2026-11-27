@@ -1,10 +1,97 @@
 (function (global) {
   'use strict';
 
-  const { clear } = global.VV;
+  const { clear, el, icon } = global.VV;
 
- 
+  const MAX_USER_RESULTS = 8;
+  let feedRenderId = 0;
+
+  function tr(key, fallback) {
+    const value = global.t?.(key);
+    return value && value !== key ? value : fallback;
+  }
+
+  function scoreUser(profile, needle) {
+    const name = String(profile?.name || profile?.username || "").toLowerCase();
+    const handle = String(profile?.supername || profile?.username || "")
+      .replace(/^@+/, "")
+      .toLowerCase();
+
+    if (!name && !handle) return 0;
+    if (name === needle || handle === needle) return 3;
+    if (name.startsWith(needle) || handle.startsWith(needle)) return 2;
+    if (name.includes(needle) || handle.includes(needle)) return 1;
+    return 0;
+  }
+
+  async function findMatchingUsers(query, currentUser) {
+    const needle = String(query || "").trim().toLowerCase().replace(/^@+/, "");
+    if (!needle) return [];
+
+    const usersMap = global.VVState?.allPublicUsersMap || {};
+    const matches = Object.entries(usersMap)
+      .map(([uid, profile]) => ({
+        uid,
+        profile,
+        score: profile ? scoreUser(profile, needle) : 0
+      }))
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        const nameA = String(a.profile.name || a.profile.supername || "");
+        const nameB = String(b.profile.name || b.profile.supername || "");
+        return nameA.localeCompare(nameB);
+      })
+      .slice(0, MAX_USER_RESULTS);
+
+    const visible = [];
+
+    for (const { uid, profile } of matches) {
+      if (currentUser && currentUser.uid !== uid) {
+        let allowed = false;
+
+        try {
+          allowed = await global.VV.canInteractWithUser(currentUser.uid, uid);
+        } catch (error) {
+          console.error("Помилка перевірки блокування користувача:", error);
+        }
+
+        if (!allowed) continue;
+      }
+
+      visible.push({ uid, profile });
+    }
+
+    return visible;
+  }
+
+  function createUserResultsSection(users) {
+    return el(
+      "section",
+      { className: "user-search-section" },
+      el(
+        "h3",
+        { className: "section-title" },
+        icon("person_search"),
+        el("span", {
+          dataset: { i18n: "search-users" },
+          text: tr("search-users", "Користувачі")
+        })
+      ),
+      el(
+        "div",
+        { className: "user-search-grid" },
+        users.map(({ uid, profile }) =>
+          global.VVComponents.createUserCard(uid, profile, {
+            onOpen: (targetUid) => global.VVViews.openProfile(targetUid)
+          })
+        )
+      )
+    );
+  }
+
 async function renderFeeds(filterQuery = "") {
+  const renderId = ++feedRenderId;
   const homeContainer = document.getElementById("video-container");
   const popularContainer = document.getElementById("popular-videos");
 
@@ -61,9 +148,20 @@ async function renderFeeds(filterQuery = "") {
     visibleEntries.push([key, video]);
   }
 
+  if (renderId !== feedRenderId) return;
+
+  // Користувачі, чиї імена або нікнейми збігаються з запитом
+  const matchedUsers = q ? await findMatchingUsers(q, currentUser) : [];
+
+  if (renderId !== feedRenderId) return;
+
   // Головна стрічка
   if (homeContainer) {
     clear(homeContainer);
+
+    if (matchedUsers.length) {
+      homeContainer.appendChild(createUserResultsSection(matchedUsers));
+    }
 
     visibleEntries
       .slice()
@@ -81,6 +179,10 @@ async function renderFeeds(filterQuery = "") {
   // Популярні відео
   if (popularContainer) {
     clear(popularContainer);
+
+    if (matchedUsers.length) {
+      popularContainer.appendChild(createUserResultsSection(matchedUsers));
+    }
 
     visibleEntries
       .slice()
@@ -208,6 +310,15 @@ async function renderFeeds(filterQuery = "") {
       "value",
       (snapshot) => {
         global.VVState.allVideosMap = snapshot.val() || {};
+        renderFeeds(searchInput?.value || "");
+      },
+      () => {}
+    );
+
+    global.db.ref("publicUsers").on(
+      "value",
+      (snapshot) => {
+        global.VVState.allPublicUsersMap = snapshot.val() || {};
         renderFeeds(searchInput?.value || "");
       },
       () => {}
