@@ -111,7 +111,6 @@ input[type="search"].search-input {
   height: clamp(30px, calc(var(--nav-height) - 14px), 44px);
   padding: 0 38px 0 40px;
   border-radius: var(--radius-full);
-  background-color: rgba(255, 255, 255, 0.08);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
@@ -142,9 +141,7 @@ button.search-toggle {
   height: 30px;
   padding: 0;
   border: none;
-  background-color: var(--glass-bg-strong);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+
   box-shadow: none;
   color: var(--text-secondary);
   border-radius: var(--radius-full);

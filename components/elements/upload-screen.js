@@ -161,7 +161,6 @@
                 type: "file",
                 id: "thumb-file-input",
                 accept: "image/*",
-                required: true
               })
             ),
             buildSwitchRow("private-video-checkbox", "Приватне відео", "video-private-check"),

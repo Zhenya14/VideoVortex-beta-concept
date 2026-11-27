@@ -96,76 +96,169 @@
     });
   }
 
-  function showPromptModal(opts = {}) {
-    return new Promise((resolve) => {
-      const title = opts.title || "Введіть значення";
-      const message = opts.message || "";
-      const placeholder = opts.placeholder || "";
-      const defaultValue = opts.defaultValue || "";
+  
+function showPromptModal(opts = {}) {
+  return new Promise((resolve) => {
+    const title = opts.title || "Введіть значення";
+    const message = opts.message || "";
+    const defaultValue = opts.defaultValue || "";
 
-      let backdrop = null;
-      const close = (val) => {
-        if (backdrop) backdrop.remove();
-        resolve(val);
-      };
+    let backdrop = null;
+    let selectedFile = null;
 
-      const input = el("input", {
-        type: "text",
-        className: "vv-prompt-input",
-        value: defaultValue,
-        placeholder,
-        style: { marginBottom: "18px" },
-        onKeydown: (e) => {
-          if (e.key === "Enter") close(input.value);
-          if (e.key === "Escape") close(null);
+    const close = (value) => {
+      if (backdrop) backdrop.remove();
+      resolve(value);
+    };
+
+    const titleInput = el("input", {
+      type: "text",
+      className: "vv-prompt-input",
+      value: defaultValue,
+      placeholder: "Назва відео"
+    });
+
+    const descriptionInput = el("textarea", {
+      className: "vv-prompt-input",
+      rows: 4,
+      placeholder: "Опис відео"
+    });
+
+    descriptionInput.value = opts.description || "";
+
+    const thumbnailInput = el("input", {
+      type: "file",
+      className: "vv-prompt-input",
+      accept: "image/*",
+      onChange: (e) => {
+        selectedFile = e.target.files[0] || null;
+      }
+    });
+
+    const privateInput = el("input", {
+      type: "checkbox",
+      checked: opts.isPrivate === true
+    });
+
+    const privateLabel = el(
+      "label",
+      {
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: "10px",
+          marginBottom: "16px"
         }
-      });
+      },
+      privateInput,
+      el("span", { text: "Приватне відео" })
+    );
 
-      const cancelBtn = el(
-        "button",
-        { type: "button", className: "btn", onClick: () => close(null) },
-        "Скасувати"
-      );
-      const confirmBtn = el(
-        "button",
-        { type: "button", className: "btn btn-primary", onClick: () => close(input.value) },
-        "Зберегти"
-      );
+    const cancelBtn = el(
+      "button",
+      {
+        type: "button",
+        className: "btn",
+        onClick: () => close(null)
+      },
+      "Скасувати"
+    );
 
-      const card = el(
-        "div",
-        { className: "vv-modal-card" },
-        el("h3", { style: { margin: "0 0 8px", fontSize: "18px" }, text: title }),
-        message
-          ? el("p", {
-              style: { margin: "0 0 12px", color: "var(--text-secondary)", fontSize: "13.5px" },
-              text: message
-            })
-          : null,
-        input,
-        el(
-          "div",
-          { style: { display: "flex", justifyContent: "flex-end", gap: "10px" } },
-          cancelBtn,
-          confirmBtn
-        )
-      );
+    const confirmBtn = el(
+      "button",
+      {
+        type: "button",
+        className: "btn btn-primary",
+        onClick: () => {
+          if (!titleInput.value.trim()) {
+            global.VV.showToast("Введіть назву відео", "error");
+            return;
+          }
 
-      backdrop = el(
+          if (
+            selectedFile &&
+            !selectedFile.type.startsWith("image/")
+          ) {
+            global.VV.showToast("Оберіть зображення", "error");
+            return;
+          }
+
+          if (selectedFile && selectedFile.size > 5 * 1024 * 1024) {
+            global.VV.showToast("Максимальний розмір — 5 МБ", "error");
+            return;
+          }
+
+          close({
+            title: titleInput.value.trim(),
+            description: descriptionInput.value.trim(),
+            thumbnailFile: selectedFile,
+            isPrivate: privateInput.checked
+          });
+        }
+      },
+      "Зберегти"
+    );
+
+    const card = el(
+      "div",
+      { className: "vv-modal-card" },
+
+      el("h3", {
+        style: { margin: "0 0 8px", fontSize: "18px" },
+        text: title
+      }),
+
+      message
+        ? el("p", {
+            style: {
+              margin: "0 0 12px",
+              color: "var(--text-secondary)",
+              fontSize: "13.5px"
+            },
+            text: message
+          })
+        : null,
+
+      el("label", { text: "Назва відео" }),
+      titleInput,
+
+      el("label", { text: "Опис відео" }),
+      descriptionInput,
+
+      el("label", { text: "Обкладинка відео" }),
+      thumbnailInput,
+
+      privateLabel,
+
+      el(
         "div",
         {
-          className: "vv-modal-backdrop",
-          onClick: (e) => {
-            if (e.target === backdrop) close(null);
+          style: {
+            display: "flex",
+            justifyContent: "flex-end",
+            gap: "10px"
           }
         },
-        card
-      );
+        cancelBtn,
+        confirmBtn
+      )
+    );
 
-      document.body.appendChild(backdrop);
-      setTimeout(() => input.focus(), 30);
-    });
-  }
+    backdrop = el(
+      "div",
+      {
+        className: "vv-modal-backdrop",
+        onClick: (e) => {
+          if (e.target === backdrop) close(null);
+        }
+      },
+      card
+    );
+
+    document.body.appendChild(backdrop);
+    setTimeout(() => titleInput.focus(), 30);
+  });
+}
 
   function createEmptyNotice(text, i18nKey) {
     return el("p", {

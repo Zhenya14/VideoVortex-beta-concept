@@ -8,7 +8,7 @@ button,
   padding: 9px 16px;
   border-radius: var(--radius-full);
   border: 1px solid var(--glass-border);
-  background-color: var(--glass-bg-soft);
+  background-color: var(--glass-bg-strong);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-highlight);

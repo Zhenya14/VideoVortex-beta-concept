@@ -626,29 +626,77 @@
           )
         : null;
 
-    const editBtn = isOwner
-      ? el(
-          "button",
-          {
-            type: "button",
-            className: "action-chip",
-            onClick: async () => {
-              const newTitle = await global.VV.showPromptModal({
-                title: "Редагувати назву відео",
-                defaultValue: video.title || ""
-              });
-              if (newTitle && newTitle.trim()) {
-                await global.db.ref(`videos/${videoKey}/title`).set(newTitle.trim());
-                video.title = newTitle.trim();
-                titleHeading.textContent = newTitle.trim();
-                global.VV.showToast("Назву оновлено", "success");
-              }
+    
+
+const editBtn = isOwner
+  ? el(
+      "button",
+      {
+        type: "button",
+        className: "action-chip",
+        onClick: async () => {
+          const result = await global.VV.showPromptModal({
+            title: "Редагувати відео",
+            defaultValue: video.title || "",
+            description: video.description || "",
+            isPrivate: video.isPrivate === true
+          });
+
+          if (!result) return;
+
+          try {
+            let thumbnail = video.thumbnail || "";
+
+            if (result.thumbnailFile) {
+              const file = result.thumbnailFile;
+
+              const extension = (
+                file.name.split(".").pop() || "jpg"
+              ).replace(/[^a-zA-Z0-9]/g, "");
+
+              const storageRef = global.firebase
+                .storage()
+                .ref(`thumbnails/${videoKey}/${Date.now()}.${extension}`);
+
+              const uploadTask = await storageRef.put(file);
+
+              thumbnail = await uploadTask.ref.getDownloadURL();
             }
-          },
-          icon("edit"),
-          el("span", { text: "Редагувати" })
-        )
-      : null;
+
+            await global.db
+              .ref(`videos/${videoKey}`)
+              .update({
+                title: result.title,
+                description: result.description,
+                thumbnail,
+                isPrivate: result.isPrivate
+              });
+
+            video.title = result.title;
+            video.description = result.description;
+            video.thumbnail = thumbnail;
+            video.isPrivate = result.isPrivate;
+
+            titleHeading.textContent = result.title;
+
+            global.VV.showToast("Зміни збережено", "success");
+
+          } catch (error) {
+            console.error("Помилка редагування:", error);
+
+            global.VV.showToast(
+              "Не вдалося зберегти зміни",
+              "error"
+            );
+          }
+        }
+      },
+      icon("edit"),
+      el("span", { text: "Редагувати" })
+    )
+  : null;
+
+
 
     const deleteBtn = isOwner
       ? el(

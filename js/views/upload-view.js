@@ -119,15 +119,14 @@ if (uploadView && !uploadView.dataset.descriptionHandler) {
       const thumbFile = document.getElementById("thumb-file-input")?.files[0];
       const channelChoice = document.getElementById("upload-channel-select")?.value || "main";
 
-      if (!title || !videoFile || !thumbFile) {
+      if (!title || !videoFile) {
         global.VVFeedback.notify({
           scope: "upload-video",
           type: "error",
           message: "Виберіть відео, обкладинку та введіть назву",
           fields: [
             !title ? "#video-title-input" : null,
-            !videoFile ? "#video-file-input" : null,
-            !thumbFile ? "#thumb-file-input" : null
+            !videoFile ? "#video-file-input" : null
           ].filter(Boolean)
         });
         return;
