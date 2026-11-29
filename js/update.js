@@ -53,6 +53,7 @@ window.VVUpdate = {
   APP_VERSION,
   isNewVersion,
   checkUpdateButton,
+  clearLocalStorageExceptAuth,
   syncVersionElements
 };
 
