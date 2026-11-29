@@ -148,6 +148,85 @@
     );
   };
 
+  global.VVElements.createDeveloperCenterModal = function () {
+    const infoRow = (labelText, valueId, valueText) =>
+      el(
+        "div",
+        {
+          style: {
+            display: "flex",
+            justifyContent: "space-between",
+            gap: "12px",
+            padding: "8px 0",
+            borderBottom: "1px solid var(--glass-border)"
+          }
+        },
+        el("span", {
+          style: { color: "var(--text-muted)", fontSize: "13px" },
+          text: labelText
+        }),
+        el("strong", {
+          id: valueId,
+          style: { fontSize: "13px", wordBreak: "break-all", textAlign: "right" },
+          text: valueText
+        })
+      );
+
+    const devButton = (id, iconName, label, className = "btn") =>
+      el(
+        "button",
+        { type: "button", id, className },
+        icon(iconName),
+        " ",
+        el("span", { text: label })
+      );
+
+    return el(
+      "div",
+      { id: "developer-center-modal", className: "vv-modal-backdrop hidden" },
+      el(
+        "div",
+        { className: "vv-modal-card" },
+        el(
+          "div",
+          { className: "section-header" },
+          el(
+            "h3",
+            { className: "section-title" },
+            icon("developer_mode"),
+            " ",
+            el("span", { text: "Developer Center" })
+          ),
+          el(
+            "button",
+            { type: "button", id: "close-developer-center-btn", className: "btn btn-icon" },
+            icon("close")
+          )
+        ),
+        el("p", {
+          style: { color: "var(--text-secondary)", fontSize: "13px", margin: "0 0 12px" },
+          text: "Панель розробника. Відкривається подвійним кліком по номеру версії."
+        }),
+        el(
+          "div",
+          { style: { marginBottom: "18px" } },
+          infoRow("Версія", "dev-version", global.VVUpdate?.APP_VERSION || ""),
+          infoRow("Користувач", "dev-uid", "—"),
+          infoRow("Статус", "dev-status", "—"),
+          infoRow("Режим", "dev-mode", "увімкнено")
+        ),
+        el(
+          "div",
+          { style: { display: "flex", flexWrap: "wrap", gap: "8px" } },
+          devButton("dev-sync-version-btn", "sync", "Синхронізувати версію"),
+          devButton("dev-reset-update-btn", "restart_alt", "Скинути оновлення"),
+          devButton("dev-clear-storage-btn", "delete_sweep", "Очистити дані", "btn btn-danger"),
+          devButton("dev-reload-btn", "refresh", "Перезавантажити", "btn btn-primary")
+        )
+      )
+    );
+  };
+
   global.VVElements.createStoryUploadModal = function () {
     return el(
       "div",
