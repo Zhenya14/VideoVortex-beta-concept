@@ -11,6 +11,103 @@
   let rawPublicUserData = null;
   let topBarGeometryCache = null;
 
+  const prefersReducedMotion = () =>
+    Boolean(global.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+
+  /** Кнопка «перетворюється» у панель: масштабуємо панель із центру кнопки. */
+  function animatePopoverOpen(trigger, panel) {
+    if (!trigger || !panel || prefersReducedMotion() || typeof panel.animate !== "function") return;
+    panel.getAnimations?.().forEach((animation) => animation.cancel());
+    panel.style.transformOrigin = "center center";
+
+    const from = trigger.getBoundingClientRect();
+    const to = panel.getBoundingClientRect();
+    if (!from.width || !from.height || !to.width || !to.height) return;
+
+    const scaleX = Math.max(0.12, from.width / to.width);
+    const scaleY = Math.max(0.12, from.height / to.height);
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const endRadius = global.getComputedStyle(panel).borderRadius || "18px";
+
+    panel.animate(
+      [
+        {
+          transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`,
+          opacity: 0.35,
+          borderRadius: "999px"
+        },
+        { transform: "translate(0, 0) scale(1, 1)", opacity: 1, borderRadius: endRadius }
+      ],
+      { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+  }
+
+  /** Зворотний morph: панель стискається назад у кнопку. */
+  function animatePopoverClose(trigger, panel, onDone) {
+    if (!panel || panel.classList.contains("hidden")) {
+      onDone?.();
+      return;
+    }
+    if (panel.dataset.morphClosing === "1") return;
+
+    if (
+      !trigger ||
+      trigger.classList.contains("hidden") ||
+      prefersReducedMotion() ||
+      typeof panel.animate !== "function"
+    ) {
+      panel.classList.add("hidden");
+      onDone?.();
+      return;
+    }
+
+    panel.dataset.morphClosing = "1";
+    panel.getAnimations?.().forEach((animation) => animation.cancel());
+    panel.style.transformOrigin = "center center";
+
+    const from = panel.getBoundingClientRect();
+    const to = trigger.getBoundingClientRect();
+    const scaleX = Math.max(0.12, to.width / from.width);
+    const scaleY = Math.max(0.12, to.height / from.height);
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+
+    const animation = panel.animate(
+      [
+        { transform: "translate(0, 0) scale(1, 1)", opacity: 1 },
+        {
+          transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`,
+          opacity: 0.25,
+          borderRadius: "999px"
+        }
+      ],
+      { duration: 220, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }
+    );
+
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      animation.onfinish = null;
+      animation.oncancel = null;
+      animation.cancel();
+      delete panel.dataset.morphClosing;
+      panel.classList.add("hidden");
+      onDone?.();
+    };
+    animation.onfinish = finish;
+    animation.oncancel = finish;
+  }
+
+  function closeNotificationsDropdown() {
+    const panel = document.getElementById("notifications-dropdown");
+    const bell = document.getElementById("notification-bell");
+    if (panel && !panel.classList.contains("hidden")) {
+      animatePopoverClose(bell, panel);
+    }
+  }
+
   function computeTopBarGeometry(force = false) {
     const topNav = document.querySelector("nav.top-navbar");
     if (!topNav) return null;
@@ -198,6 +295,60 @@
     });
   }
 
+  function initDeveloperCenter() {
+    const versionNode =
+      document.getElementById("settings-app-version") || document.querySelector("[data-app-version]");
+    const modal = document.getElementById("developer-center-modal");
+    if (!versionNode || !modal) return;
+
+    const close = () => modal.classList.add("hidden");
+    let lastTap = 0;
+
+    const open = () => {
+      document.getElementById("dev-version").textContent = global.VVUpdate?.APP_VERSION || "";
+      const user = global.VVState?.currentUser;
+      document.getElementById("dev-uid").textContent = user?.uid || "Гість";
+      document.getElementById("dev-status").textContent =
+        global.VVState?.currentModerationStatus || "—";
+      modal.classList.remove("hidden");
+    };
+
+    versionNode.addEventListener("click", () => {
+      const now = Date.now();
+      if (now - lastTap < 400) {
+        lastTap = 0;
+        open();
+      } else {
+        lastTap = now;
+      }
+    });
+    versionNode.addEventListener("dblclick", (e) => e.preventDefault());
+
+    document.getElementById("close-developer-center-btn")?.addEventListener("click", close);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) close();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modal.classList.contains("hidden")) close();
+    });
+
+    document.getElementById("dev-sync-version-btn")?.addEventListener("click", () => {
+      global.VVUpdate?.syncVersionElements?.();
+      global.VV.showToast("Версію синхронізовано", "success");
+    });
+    document.getElementById("dev-reset-update-btn")?.addEventListener("click", () => {
+      localStorage.removeItem("lastUpdateVersion");
+      localStorage.removeItem("lastUpdateAt");
+      global.VVUpdate?.checkUpdateButton?.();
+      global.VV.showToast("Прапорець оновлення скинуто", "success");
+    });
+    document.getElementById("dev-clear-storage-btn")?.addEventListener("click", () => {
+      global.VVUpdate?.clearLocalStorageExceptAuth?.();
+      global.VV.showToast("Локальні дані очищено", "success");
+    });
+    document.getElementById("dev-reload-btn")?.addEventListener("click", () => location.reload());
+  }
+
   function initPwaInstall() {
     const installBtn = document.getElementById("installBtn");
     if (!installBtn) return;
@@ -239,11 +390,21 @@
 
     document.getElementById("notification-bell")?.addEventListener("click", (e) => {
       e.stopPropagation();
+      const bell = e.currentTarget;
       const panel = document.getElementById("notifications-dropdown");
       const profilePopover = document.getElementById("profile-popover");
-      profilePopover?.classList.add("hidden");
-      document.getElementById("nav-profile-btn")?.setAttribute("aria-expanded", "false");
-      if (panel) panel.classList.toggle("hidden");
+      const profileBtn = document.getElementById("nav-profile-btn");
+      if (profilePopover && !profilePopover.classList.contains("hidden")) {
+        profileBtn.setAttribute("aria-expanded", "false");
+        animatePopoverClose(profileBtn, profilePopover);
+      }
+      if (!panel) return;
+      if (panel.classList.contains("hidden")) {
+        panel.classList.remove("hidden");
+        animatePopoverOpen(bell, panel);
+      } else {
+        animatePopoverClose(bell, panel);
+      }
     });
 
     initProfilePopover();
@@ -271,16 +432,17 @@
 
     const closePopover = () => {
       if (!popover.classList.contains("hidden")) {
-        popover.classList.add("hidden");
         triggerBtn.setAttribute("aria-expanded", "false");
+        animatePopoverClose(triggerBtn, popover);
       }
     };
 
     const openPopover = () => {
-      document.getElementById("notifications-dropdown")?.classList.add("hidden");
+      closeNotificationsDropdown();
       positionPopover();
       popover.classList.remove("hidden");
       triggerBtn.setAttribute("aria-expanded", "true");
+      animatePopoverOpen(triggerBtn, popover);
     };
 
     triggerBtn.addEventListener("click", (e) => {
@@ -333,14 +495,14 @@
       const notifPanel = document.getElementById("notifications-dropdown");
       const notifBell = document.getElementById("notification-bell");
       if (notifPanel && !notifPanel.classList.contains("hidden") && !notifPanel.contains(e.target) && !notifBell?.contains(e.target)) {
-        notifPanel.classList.add("hidden");
+        closeNotificationsDropdown();
       }
     });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closePopover();
-        document.getElementById("notifications-dropdown")?.classList.add("hidden");
+        closeNotificationsDropdown();
       }
     });
 
@@ -501,6 +663,7 @@
     syncAuthVisibility(false, false);
     initScrollEffects();
     initRulesModal();
+    initDeveloperCenter();
     initPwaInstall();
 
     global.VVViews.initHomeView();
