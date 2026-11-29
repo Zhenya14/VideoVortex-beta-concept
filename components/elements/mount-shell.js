@@ -37,6 +37,7 @@
   const footerFragment = document.createDocumentFragment();
   [
     E.createRulesModal,
+    E.createDeveloperCenterModal,
     E.createStoryViewerModal,
     E.createStoryUploadModal,
     E.createGoTopButton,
