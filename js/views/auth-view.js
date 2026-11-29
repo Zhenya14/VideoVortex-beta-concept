@@ -127,6 +127,62 @@
     global.VVRouter.navigate("home");
   }
 
+  function clearVerificationGate() {
+    if (verificationPoll) {
+      clearInterval(verificationPoll);
+      verificationPoll = null;
+    }
+    document.getElementById("verification-gate")?.classList.add("hidden");
+    document.body.classList.remove("vv-verification-locked");
+  }
+
+  async function handleEmailVerified() {
+    clearVerificationGate();
+    global.VV.showToast("Електронну пошту підтверджено", "success");
+    global.VVRouter?.navigate?.("home");
+  }
+
+  function setVerificationGate(show, user) {
+    if (!show) {
+      clearVerificationGate();
+      return;
+    }
+
+    const gate = document.getElementById("verification-gate");
+    if (!gate) return;
+
+    const emailNode = document.getElementById("verification-email");
+    if (emailNode) emailNode.textContent = user?.email || "";
+    gate.classList.remove("hidden");
+    document.body.classList.add("vv-verification-locked");
+
+    if (!verificationPoll) {
+      verificationPoll = setInterval(async () => {
+        const current = global.auth?.currentUser;
+        if (!current) {
+          clearVerificationGate();
+          return;
+        }
+        try {
+          await current.reload();
+        } catch (_) {}
+        if (current.emailVerified) await handleEmailVerified();
+      }, 4000);
+    }
+  }
+
+  function bindVerificationFocusCheck() {
+    global.addEventListener?.("focus", async () => {
+      if (!verificationPoll) return;
+      const current = global.auth?.currentUser;
+      if (!current) return;
+      try {
+        await current.reload();
+      } catch (_) {}
+      if (current.emailVerified) await handleEmailVerified();
+    });
+  }
+
   function resetPasswordFields() {
     document.querySelectorAll(".password-toggle-btn").forEach((btn) => {
       const targetId = btn.getAttribute("data-toggle-password");
@@ -221,6 +277,12 @@
           });
           return;
         }
+        if (cred.user.email && !cred.user.emailVerified) {
+          setAuthEnteringState("idle");
+          setVerificationGate(true, cred.user);
+          global.VV.showToast("Підтвердьте електронну пошту для доступу", "info");
+          return;
+        }
         e.target.reset();
         resetPasswordFields();
         await completeAuthFlow("Успішний вхід!", "success");
@@ -284,9 +346,12 @@
           privateProfile: false
         });
 
+        await cred.user.sendEmailVerification();
         e.target.reset();
         resetPasswordFields();
-        await completeAuthFlow("Акаунт створено!", "success");
+        setAuthEnteringState("idle");
+        setVerificationGate(true, cred.user);
+        global.VV.showToast("Лист верифікації надіслано на пошту", "success");
       } catch (err) {
         setAuthEnteringState("idle");
         global.VVFeedback.notify({
@@ -320,6 +385,49 @@
           message: formatAuthError(err)
         });
       }
+    });
+
+    bindVerificationFocusCheck();
+
+    document.getElementById("resend-verification-btn")?.addEventListener("click", async () => {
+      const user = global.auth?.currentUser;
+      if (!user) return;
+      try {
+        await user.sendEmailVerification();
+        const status = document.getElementById("verification-status");
+        if (status) status.textContent = "Лист надіслано ще раз. Перевірте пошту.";
+        global.VV.showToast("Лист верифікації надіслано повторно", "success");
+      } catch (err) {
+        global.VV.showToast(formatAuthError(err), "error");
+      }
+    });
+
+    document.getElementById("delete-account-btn")?.addEventListener("click", async () => {
+      const user = global.auth?.currentUser;
+      if (!user) return;
+      const confirmed =
+        typeof global.confirm === "function"
+          ? global.confirm("Видалити акаунт? Цю дію не можна скасувати.")
+          : true;
+      if (!confirmed) return;
+      try {
+        await global.db.ref(`users/${user.uid}`).remove();
+        await global.db.ref(`publicUsers/${user.uid}`).remove();
+        await user.delete();
+        clearVerificationGate();
+        global.VVRouter?.navigate?.("auth");
+        global.VV.showToast("Акаунт видалено", "success");
+      } catch (err) {
+        global.VV.showToast(formatAuthError(err), "error");
+      }
+    });
+
+    document.getElementById("logout-verification-btn")?.addEventListener("click", async () => {
+      try {
+        await global.auth?.signOut();
+      } catch (_) {}
+      clearVerificationGate();
+      global.VVRouter?.navigate?.("auth");
     });
 
     document.getElementById("reset-password-form")?.addEventListener("submit", async (e) => {
