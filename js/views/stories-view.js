@@ -229,21 +229,37 @@
     document.getElementById("close-story-btn")?.addEventListener("click", closeStoryViewer);
     document.getElementById("story-prev-zone")?.addEventListener("click", () => stepStory(-1));
     document.getElementById("story-next-zone")?.addEventListener("click", () => stepStory(1));
-
     document.getElementById("delete-story-btn")?.addEventListener("click", async () => {
-      const activeGroup = visibleGroups[currentGroupIndex];
-      const story = activeGroup?.items?.[currentItemIndex];
-      const currentUser = global.VVState?.currentUser;
-      if (!story || !currentUser || currentUser.uid !== story.uid) return;
-      try {
-        await global.db.ref(`stories/${story.id}`).remove();
-        global.VV.showToast("Історію видалено", "success");
-        closeStoryViewer();
-      } catch (err) {
-        global.VV.showToast("Не вдалося видалити історію", "error");
-      }
-    });
+  const activeGroup = visibleGroups[currentGroupIndex];
+  const story = activeGroup?.items?.[currentItemIndex];
+  const currentUser = global.VVState?.currentUser;
+
+  if (!story || !currentUser || currentUser.uid !== story.uid) return;
+
+  try {
+    // Видаляємо файл із Firebase Storage
+    if (story.storagePath) {
+      await global.storage.ref(story.storagePath).delete();
+    }
+
+    // Видаляємо запис із Realtime Database
+    await global.db.ref(`stories/${story.id}`).remove();
+
+    global.VV.showToast("Історію видалено", "success");
+
+    closeStoryViewer();
+
+  } catch (err) {
+    console.error("Story deletion error:", err);
+
+    global.VV.showToast(
+      "Не вдалося видалити історію: " + err.message,
+      "error"
+    );
   }
+});
+  }
+
 
   global.VVViews = global.VVViews || {};
   global.VVViews.initStoriesView = initStoriesView;

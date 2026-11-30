@@ -338,62 +338,95 @@ if (uploadView && !uploadView.dataset.descriptionHandler) {
       }
     });
 
-    document.getElementById("story-upload-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!global.VVState.canUserPost()) return;
-      const currentUser = global.VVState.currentUser;
-      const currentUserData = global.VVState.currentUserData;
-      const file = document.getElementById("story-file-input")?.files[0];
-      const caption = document.getElementById("story-caption-input")?.value.trim() || "";
-      if (!file) {
-        global.VVFeedback.notify({
-          scope: "story-upload",
-          type: "error",
-          message: "Виберіть фото або відео для історії",
-          fields: ["#story-file-input"]
-        });
-        return;
-      }
-      global.VVFeedback.notify({
-        scope: "story-upload",
-        type: "loading",
-        message: "Публікація історії...",
-        dismissible: false,
-        autoHideMs: 0
-      });
-      try {
-        const ref = global.storage.ref(
-          `stories/${currentUser.uid}_${Date.now()}_${file.name}`
-        );
-        await ref.put(file);
-        const url = await ref.getDownloadURL();
-        const authorName =
-          currentUserData?.name || currentUser.email?.split("@")[0] || "Користувач";
-        await global.db.ref("stories").push({
-          uid: currentUser.uid,
-          name: authorName,
-          avatar: global.VV.resolveAvatarUrl(
-            currentUserData?.avatar || currentUserData?.avatarId
-          ),
-          authorColor: global.VV.sanitizeSolidColor(currentUserData?.color, authorName),
-          url,
-          description: caption,
-          type: file.type.startsWith("video") ? "video" : "image",
-          createdAt: Date.now(),
-          expiresAt: Date.now() + 86400000
-        });
-        e.target.reset();
-        global.VVFeedback.clear("story-upload");
-        document.getElementById("story-upload-modal")?.classList.add("hidden");
-        global.VV.showToast("Історію додано на 24 години!", "success");
-      } catch (err) {
-        global.VVFeedback.notify({
-          scope: "story-upload",
-          type: "error",
-          message: "Помилка: " + err.message
-        });
-      }
+    
+document.getElementById("story-upload-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  if (!global.VVState.canUserPost()) return;
+
+  const currentUser = global.VVState.currentUser;
+  const currentUserData = global.VVState.currentUserData;
+  const file = document.getElementById("story-file-input")?.files[0];
+  const caption = document.getElementById("story-caption-input")?.value.trim() || "";
+
+  if (!file) {
+    global.VVFeedback.notify({
+      scope: "story-upload",
+      type: "error",
+      message: "Виберіть фото або відео для історії",
+      fields: ["#story-file-input"]
     });
+    return;
+  }
+
+  global.VVFeedback.notify({
+    scope: "story-upload",
+    type: "loading",
+    message: "Публікація історії...",
+    dismissible: false,
+    autoHideMs: 0
+  });
+
+  let storageRef = null;
+
+  try {
+    const storagePath =
+      `stories/${currentUser.uid}_${Date.now()}_${file.name}`;
+
+    storageRef = global.storage.ref(storagePath);
+
+    await storageRef.put(file);
+
+    const url = await storageRef.getDownloadURL();
+
+    const authorName =
+      currentUserData?.name ||
+      currentUser.email?.split("@")[0] ||
+      "Користувач";
+
+    await global.db.ref("stories").push({
+      uid: currentUser.uid,
+      name: authorName,
+      avatar: global.VV.resolveAvatarUrl(
+        currentUserData?.avatar || currentUserData?.avatarId
+      ),
+      authorColor: global.VV.sanitizeSolidColor(
+        currentUserData?.color,
+        authorName
+      ),
+      url,
+      storagePath,
+      description: caption,
+      type: file.type.startsWith("video") ? "video" : "image",
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 86400000
+    });
+
+    e.target.reset();
+
+    global.VVFeedback.clear("story-upload");
+
+    document.getElementById("story-upload-modal")?.classList.add("hidden");
+
+    global.VV.showToast("Історію додано на 24 години!", "success");
+
+  } catch (err) {
+    // При помилці публікації прибираємо завантажений файл
+    if (storageRef) {
+      try {
+        await storageRef.delete();
+      } catch (cleanupError) {
+        console.error("Story cleanup error:", cleanupError);
+      }
+    }
+
+    global.VVFeedback.notify({
+      scope: "story-upload",
+      type: "error",
+      message: "Помилка: " + err.message
+    });
+  }
+});
 
     document.getElementById("close-story-upload-modal")?.addEventListener("click", () => {
       global.VVFeedback.clear("story-upload");
