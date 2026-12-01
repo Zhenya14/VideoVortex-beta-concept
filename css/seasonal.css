@@ -8,28 +8,109 @@
 .vv-seasonal-decoration span {
   position: absolute;
   top: -2rem;
-  opacity: .72;
-  animation: vv-seasonal-drift 9s linear infinite;
+  opacity: .55;
+  animation: vv-seasonal-drift 11s linear infinite;
 }
 .vv-seasonal-snowflake {
   position: fixed;
   top: -2rem;
-  z-index: 9998;
+  z-index: 1600;
   pointer-events: none;
   animation: vv-seasonal-fall linear forwards;
 }
-.vv-season-halloween { --accent: #f97316; }
-.vv-season-newyear { --accent: #7dd3fc; }
-.vv-season-valentine { --accent: #fb7185; }
-.vv-season-independence { --accent: #3b82f6; }
-.vv-season-vyshyvanka { --accent: #dc2626; }
-.vv-season-easter { --accent: #a78bfa; }
-.vv-season-halloween .nav-brand,
-.vv-season-newyear .nav-brand,
-.vv-season-valentine .nav-brand,
-.vv-season-independence .nav-brand,
-.vv-season-vyshyvanka .nav-brand,
-.vv-season-easter .nav-brand { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 45%, transparent)); }
+
+/* Сезонні акценти м'яко підфарбовують існуючу палітру, не ламаючи контраст. */
+body[class*="vv-season-"] {
+  transition: background-color .5s ease, background-image .5s ease;
+}
+body.vv-season-halloween {
+  --season-glow: rgba(251, 146, 60, .45);
+  background-color: #120d0a;
+  background-image: radial-gradient(circle at 20% 0%, rgba(251, 146, 60, .13), transparent 55%);
+}
+body.vv-season-newyear {
+  --season-glow: rgba(125, 211, 252, .45);
+  background-color: #081426;
+  background-image: radial-gradient(circle at 18% 0%, rgba(125, 211, 252, .14), transparent 55%);
+}
+body.vv-season-valentine {
+  --season-glow: rgba(251, 113, 133, .45);
+  background-image: radial-gradient(circle at 18% 0%, rgba(251, 113, 133, .12), transparent 55%);
+}
+body.vv-season-independence {
+  --season-glow: rgba(255, 221, 0, .42);
+  background-image: linear-gradient(180deg, rgba(0, 87, 183, .14), transparent 45%),
+    linear-gradient(0deg, rgba(255, 221, 0, .06), transparent 35%);
+}
+body.vv-season-vyshyvanka {
+  --season-glow: rgba(248, 113, 113, .45);
+  background-image: radial-gradient(circle at 18% 0%, rgba(248, 113, 113, .12), transparent 55%);
+}
+body.vv-season-easter {
+  --season-glow: rgba(196, 181, 253, .45);
+  background-image: radial-gradient(circle at 18% 0%, rgba(196, 181, 253, .12), transparent 55%);
+}
+
+/* Логотип */
+.vv-seasonal-logo {
+  filter: drop-shadow(0 0 8px var(--season-glow, rgba(125, 211, 252, .4)));
+  animation: vv-seasonal-logo-in .6s ease both;
+}
+
+/* Святкові іконки кнопок зберігають розмір і вирівнювання Material Symbols */
+.vv-seasonal-icon {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif !important;
+  font-size: .95em !important;
+  font-weight: 400 !important;
+  font-variation-settings: normal !important;
+  font-feature-settings: normal !important;
+  letter-spacing: 0 !important;
+  line-height: 1;
+}
+
+/* Новорічна гірлянда */
+.vv-seasonal-garland {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 26px;
+  z-index: 1500;
+  pointer-events: none;
+  border-bottom: 2px solid rgba(255, 255, 255, .13);
+  background: linear-gradient(180deg, rgba(4, 12, 24, .55), transparent);
+}
+.vv-garland-bulb {
+  position: absolute;
+  top: 16px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--accent-primary, #7dd3fc);
+  box-shadow: 0 0 12px var(--accent-primary, #7dd3fc);
+  animation: vv-garland-twinkle 1.6s ease-in-out infinite alternate;
+}
+.vv-garland-bulb:nth-child(3n) {
+  background: #fbbf24;
+  box-shadow: 0 0 12px rgba(251, 191, 36, .9);
+}
+.vv-garland-bulb:nth-child(4n) {
+  background: #f87171;
+  box-shadow: 0 0 12px rgba(248, 113, 113, .85);
+}
+
+/* Гелловінський туман */
+.vv-seasonal-fog {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: .6;
+  background: radial-gradient(circle at 50% 100%, rgba(251, 146, 60, .12), rgba(0, 0, 0, .42) 75%);
+  animation: vv-fog-pulse 9s ease-in-out infinite alternate;
+}
+
 @keyframes vv-seasonal-drift {
   0% { transform: translateY(-4vh) rotate(0deg); }
   100% { transform: translateY(108vh) rotate(360deg); }
@@ -37,6 +118,23 @@
 @keyframes vv-seasonal-fall {
   to { transform: translateY(110vh) rotate(360deg); opacity: 0; }
 }
+@keyframes vv-seasonal-logo-in {
+  from { opacity: 0; transform: scale(.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes vv-garland-twinkle {
+  from { opacity: .45; transform: scale(.82); }
+  to { opacity: 1; transform: scale(1.12); }
+}
+@keyframes vv-fog-pulse {
+  from { opacity: .4; }
+  to { opacity: .7; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .vv-seasonal-decoration, .vv-seasonal-decoration span, .vv-seasonal-snowflake { animation: none !important; }
+  .vv-seasonal-decoration,
+  .vv-seasonal-decoration span,
+  .vv-seasonal-snowflake,
+  .vv-seasonal-logo,
+  .vv-garland-bulb,
+  .vv-seasonal-fog { animation: none !important; }
 }
