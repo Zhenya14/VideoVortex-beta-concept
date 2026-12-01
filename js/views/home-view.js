@@ -118,8 +118,15 @@ async function renderFeeds(filterQuery = "") {
 
     if (!q) return true;
 
+    const author = global.VV.resolveUserDisplay(v.authorUid, {
+      name: v.author,
+      avatarUrl: v.authorAvatar,
+      color: v.authorColor
+    });
     const titleMatch = String(v.title || "").toLowerCase().includes(q);
-    const authorMatch = String(v.author || "").toLowerCase().includes(q);
+    const authorMatch =
+      author.name.toLowerCase().includes(q) ||
+      String(v.author || "").toLowerCase().includes(q);
 
     return titleMatch || authorMatch;
   });
@@ -320,6 +327,9 @@ async function renderFeeds(filterQuery = "") {
       (snapshot) => {
         global.VVState.allPublicUsersMap = snapshot.val() || {};
         renderFeeds(searchInput?.value || "");
+        global.VVViews.renderPhotosFeed?.();
+        global.VVViews.renderStoriesStrip?.();
+        global.VVBus?.emit("profiles:updated", {});
       },
       () => {}
     );

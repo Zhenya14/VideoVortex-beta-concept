@@ -4,11 +4,17 @@
   const { el, icon, applyAvatarElement, formatDate } = global.VV;
 
   function createCommentItem(commentData, options = {}) {
+    const author = global.VV.resolveUserDisplay(commentData.authorUid, {
+      name: commentData.commentAuthor,
+      avatarUrl: commentData.authorAvatar,
+      color: commentData.authorColor
+    });
     const avatarEl = el("div", { className: "author-avatar" });
     applyAvatarElement(avatarEl, {
-      avatarUrl: commentData.authorAvatar,
-      name: commentData.commentAuthor,
-      color: commentData.authorColor
+      avatarUrl: author.avatarUrl,
+      avatarId: author.avatarId,
+      name: author.name,
+      color: author.color
     });
 
     const authorWrap = el(
@@ -23,7 +29,7 @@
         }
       },
       avatarEl,
-      el("span", { text: commentData.commentAuthor || "Користувач" }),
+      el("span", { text: author.name }),
       commentData.isPrivate
         ? el("span", { className: "badge private" }, icon("lock", 12), "Приватний")
         : null,
@@ -33,7 +39,7 @@
       })
     );
 
-    const deleteBtn = options.canDelete
+  const deleteBtn = options.canDelete
       ? el(
           "button",
           {

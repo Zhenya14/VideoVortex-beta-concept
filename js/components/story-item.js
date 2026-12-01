@@ -13,11 +13,17 @@
   }
 
   function createStoryItem(group, onClick) {
+    const author = global.VV.resolveUserDisplay(group.uid, {
+      name: group.name,
+      avatarUrl: group.avatar,
+      color: group.authorColor
+    });
     const avatarEl = el("div", { className: "story-avatar" });
     applyAvatarElement(avatarEl, {
-      avatarUrl: group.avatar,
-      name: group.name,
-      color: group.authorColor
+      avatarUrl: author.avatarUrl,
+      avatarId: author.avatarId,
+      name: author.name,
+      color: author.color
     });
 
     const countBadge =
@@ -29,7 +35,7 @@
       "div",
       { className: "story-item", onClick },
       el("div", { className: "story-avatar-wrap" }, avatarEl, countBadge),
-      el("span", { className: "story-name", text: group.name || "Історія" })
+      el("span", { className: "story-name", text: author.name || "Історія" })
     );
   }
 

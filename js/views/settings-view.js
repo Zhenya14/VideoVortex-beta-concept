@@ -584,6 +584,42 @@
         });
         global.VVState.currentUserData = mergedLocal;
         populateUserForms();
+        global.VVBus?.emit("profiles:updated", { uid: currentUser.uid });
+
+        const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+        const avatarChanged = hasOwn(userUpdates, "avatar") || hasOwn(publicUpdates, "avatar");
+        const colorChanged = hasOwn(userUpdates, "color") || hasOwn(publicUpdates, "color");
+
+        if (avatarChanged || colorChanged) {
+          const syncResult = await global.VVAvatarSync?.syncUserContent(
+            global.db,
+            currentUser.uid,
+            {
+              ...(avatarChanged
+                ? {
+                    avatarUrl: global.VV.resolveAvatarUrl(
+                      mergedLocal.avatarId || mergedLocal.avatar
+                    )
+                  }
+                : {}),
+              ...(colorChanged
+                ? {
+                    color: global.VV.sanitizeSolidColor(
+                      mergedLocal.color,
+                      mergedLocal.name || name
+                    )
+                  }
+                : {})
+            }
+          );
+
+          if (syncResult?.failed?.length) {
+            console.warn(
+              "Не вдалося оновити аватар у публікаціях:",
+              syncResult.failed
+            );
+          }
+        }
 
         if (userRes.failed.length > 0 && pubRes.ok.length === Object.keys(publicUpdates).length) {
           global.VVFeedback.notify({

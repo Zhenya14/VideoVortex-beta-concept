@@ -432,6 +432,7 @@
                   title: r.title || "Відео",
                   thumbnail: r.thumbnail,
                   author: displayName,
+                  authorUid: uid,
                   views: 0
                 },
                 {

@@ -44,18 +44,23 @@
 
   function createVideoCard(videoKey, video, handlers = {}) {
     const thumbUrl = video.thumbnail || DEFAULT_THUMBNAIL;
-    const authorName = video.author || "Користувач";
+    const author = global.VV.resolveUserDisplay(video.authorUid, {
+      name: video.author,
+      avatarUrl: video.authorAvatar,
+      color: video.authorColor
+    });
     const views = Number(video.views || 0);
     const boosts = Number(video.boostCount || 0);
 
     const avatarEl = el("div", { className: "author-avatar" });
     applyAvatarElement(avatarEl, {
-      avatarUrl: video.authorAvatar,
-      name: authorName,
-      color: video.authorColor
+      avatarUrl: author.avatarUrl,
+      avatarId: author.avatarId,
+      name: author.name,
+      color: author.color
     });
 
-    const authorP = el("p", { className: "video-author", text: authorName });
+    const authorP = el("p", { className: "video-author", text: author.name });
 
     if (video.authorUid && global.db) {
       global.db
@@ -126,6 +131,11 @@
   }
 
   function createMiniVideoCard(item, onClick) {
+    const author = global.VV.resolveUserDisplay(item.authorUid, {
+      name: item.author,
+      avatarUrl: item.authorAvatar,
+      color: item.authorColor
+    });
     const imgEl = el("img", {
       src: item.thumbnail || DEFAULT_THUMBNAIL,
       alt: item.title || "",
@@ -142,12 +152,20 @@
         "div",
         { className: "mini-video-card-info" },
         el("div", { className: "mini-video-card-title", text: item.title || "Відео" }),
-        el("div", { className: "mini-video-card-sub", text: item.author || "" })
+        el("div", {
+          className: "mini-video-card-sub",
+          text: item.authorUid || item.author ? author.name : ""
+        })
       )
     );
   }
 
   function createSimilarVideoCard(videoKey, video, onClick) {
+    const author = global.VV.resolveUserDisplay(video.authorUid, {
+      name: video.author,
+      avatarUrl: video.authorAvatar,
+      color: video.authorColor
+    });
     const imgEl = el("img", {
       className: "similar-video-thumb",
       src: video.thumbnail || DEFAULT_THUMBNAIL,
@@ -171,7 +189,7 @@
         el("div", { className: "similar-video-title", text: video.title || "Без назви" }),
         el("div", {
           className: "similar-video-meta",
-          text: `${video.author || "Користувач"} • ${viewsText}`
+          text: `${author.name} • ${viewsText}`
         })
       )
     );

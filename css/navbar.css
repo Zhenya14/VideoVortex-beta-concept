@@ -91,9 +91,9 @@ nav.top-navbar.is-pinned {
 }
 
 @keyframes vv-brand-restore {
-  0% { opacity: 0; transform: translateX(-8px) scale(.82); }
+  0% { opacity: 0; transform: translateY(0) scale(.82); }
   60% { opacity: 1; }
-  100% { opacity: 1; transform: translateX(0) scale(1); }
+  100% { opacity: 1; transform: translateY(1px) scale(1); }
 }
 
 .nav-dynamic-wrap.hidden {

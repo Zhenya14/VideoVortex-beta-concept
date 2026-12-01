@@ -19,9 +19,15 @@
   let activeRenderToken = 0;
   let activeLoadCleanup = null;
   let activeVideoElement = null;
+  let activeProfileHandler = null;
 
   function detachVideoListeners() {
     activeRenderToken += 1;
+
+    if (activeProfileHandler) {
+      global.VVBus?.off("profiles:updated", activeProfileHandler);
+      activeProfileHandler = null;
+    }
 
     if (activeLoadCleanup) {
       try {
@@ -552,12 +558,39 @@
 
     document.addEventListener("keydown", global.__vvVideoKeyHandler);
 
-    const authorAvatarEl = el("div", { className: "avatar-circle" });
-    applyAvatarElement(authorAvatarEl, {
-      avatarUrl: video.authorAvatar,
+    const author = global.VV.resolveUserDisplay(video.authorUid, {
       name: video.author,
+      avatarUrl: video.authorAvatar,
       color: video.authorColor
     });
+    const authorAvatarEl = el("div", { className: "avatar-circle" });
+    applyAvatarElement(authorAvatarEl, {
+      avatarUrl: author.avatarUrl,
+      avatarId: author.avatarId,
+      name: author.name,
+      color: author.color
+    });
+    const authorNameEl = el("div", {
+      style: { fontWeight: "600", fontSize: "14.5px" },
+      text: author.name
+    });
+
+    activeProfileHandler = (payload) => {
+      if (payload?.uid && payload.uid !== video.authorUid) return;
+      const nextAuthor = global.VV.resolveUserDisplay(video.authorUid, {
+        name: video.author,
+        avatarUrl: video.authorAvatar,
+        color: video.authorColor
+      });
+      authorNameEl.textContent = nextAuthor.name;
+      applyAvatarElement(authorAvatarEl, {
+        avatarUrl: nextAuthor.avatarUrl,
+        avatarId: nextAuthor.avatarId,
+        name: nextAuthor.name,
+        color: nextAuthor.color
+      });
+    };
+    global.VVBus?.on("profiles:updated", activeProfileHandler);
 
     const titleHeading = el("h1", {
       className: "video-header-title",
@@ -882,10 +915,7 @@ const editBtn = isOwner
                 el(
                   "div",
                   null,
-                  el("div", {
-                    style: { fontWeight: "600", fontSize: "14.5px" },
-                    text: video.author || "Користувач"
-                  }),
+                  authorNameEl,
                   (() => {
                     const metaEl = el("div", {
                       style: { fontSize: "12px", color: "var(--text-secondary)" },
@@ -1063,43 +1093,125 @@ const editBtn = isOwner
       global.speechSynthesis.speak(utter);
     });
 
-    if (!video.disabledComments) {
-      activeCommentsRef = global.db
-        .ref("comments")
-        .orderByChild("videoKey")
-        .equalTo(videoKey);
-      activeCommentsHandler = (snap) => {
-        clear(commentsList);
-        const items = [];
-        snap.forEach((child) => items.push({ key: child.key, ...child.val() }));
+    
+if (!video.disabledComments) {
+  activeCommentsRef = global.db
+    .ref("comments")
+    .orderByChild("videoKey")
+    .equalTo(videoKey);
 
-        items.reverse().forEach((c) => {
-          if (c.isPrivate) {
-            const canSeePrivate =
-              currentUser &&
-              (currentUser.uid === c.authorUid ||
-                currentUser.uid === video.authorUid ||
-                currentUser.email === video.email);
-            if (!canSeePrivate) return;
-          }
+  activeCommentsHandler = (snap) => {
+    if (renderToken !== activeRenderToken) return;
 
-          const displayText = c.isPrivate ? safeDecodeBase64(c.comment) : c.comment;
-          const canDelete =
-            currentUser &&
-            (currentUser.uid === c.authorUid || currentUser.uid === video.authorUid);
+    clear(commentsList);
 
-          commentsList.appendChild(
-            global.VVComponents.createCommentItem(c, {
-              displayText,
-              canDelete,
-              onAuthorClick: (uid) => global.VVViews.openProfile(uid),
-              onDelete: (key) => global.db.ref(`comments/${key}`).remove().catch(() => {})
-            })
+    const items = [];
+
+    snap.forEach((child) => {
+      const data = child.val();
+
+      if (!data) return;
+
+      items.push({
+        key: child.key,
+        ...data
+      });
+    });
+
+    // Спочатку нові коментарі
+    items.sort((a, b) => {
+      return new Date(b.publishDate || 0).getTime() -
+             new Date(a.publishDate || 0).getTime();
+    });
+
+    let visibleCount = 0;
+
+    items.forEach((c) => {
+      // Перевірка приватності
+      if (c.isPrivate === true) {
+        const canSeePrivate =
+          currentUser &&
+          (
+            currentUser.uid === c.authorUid ||
+            currentUser.uid === video.authorUid ||
+            currentUser.email === video.email
           );
+
+        if (!canSeePrivate) return;
+      }
+
+      const displayText = c.isPrivate
+        ? safeDecodeBase64(c.comment || "")
+        : c.comment || "";
+
+      const canDelete = Boolean(
+        currentUser &&
+        (
+          currentUser.uid === c.authorUid ||
+          currentUser.uid === video.authorUid
+        )
+      );
+
+      const commentElement =
+        global.VVComponents.createCommentItem(c, {
+          displayText,
+          canDelete,
+
+          onAuthorClick: (uid) => {
+            if (uid) global.VVViews.openProfile(uid);
+          },
+
+          onDelete: async (key) => {
+            try {
+              await global.db.ref(`comments/${key}`).remove();
+            } catch (error) {
+              console.error("Помилка видалення коментаря:", error);
+              global.VV.showToast(
+                "Не вдалося видалити коментар",
+                "error"
+              );
+            }
+          }
         });
-      };
-      activeCommentsRef.on("value", activeCommentsHandler, () => {});
+
+      if (commentElement) {
+        commentsList.appendChild(commentElement);
+        visibleCount++;
+      }
+    });
+
+    if (visibleCount === 0) {
+      commentsList.appendChild(
+        el("p", {
+          className: "comments-empty",
+          text: items.length
+            ? "Немає доступних коментарів."
+            : "Поки що коментарів немає."
+        })
+      );
     }
+
+    console.log(
+      `[VideoVortex] Коментарів: ${items.length}, відображено: ${visibleCount}`
+    );
+  };
+
+  activeCommentsRef.on(
+    "value",
+    activeCommentsHandler,
+    (error) => {
+      console.error("Помилка завантаження коментарів:", error);
+
+      if (renderToken === activeRenderToken) {
+        global.VV.showToast(
+          "Не вдалося завантажити коментарі",
+          "error"
+        );
+      }
+    }
+  );
+}
+
 
    
 const allVideosMap = global.VVState?.allVideosMap || {};

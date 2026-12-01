@@ -55,11 +55,17 @@
           )
         : null;
 
+    const author = global.VV.resolveUserDisplay(post.authorUid, {
+      name: post.author,
+      avatarUrl: post.authorAvatar,
+      color: post.authorColor
+    });
     const avatarEl = el("div", { className: "author-avatar" });
     applyAvatarElement(avatarEl, {
-      avatarUrl: post.authorAvatar,
-      name: post.author,
-      color: post.authorColor
+      avatarUrl: author.avatarUrl,
+      avatarId: author.avatarId,
+      name: author.name,
+      color: author.color
     });
 
     const authorWrap = el(
@@ -76,7 +82,7 @@
       avatarEl,
       el("span", {
         style: { fontSize: "13.5px", fontWeight: "600" },
-        text: post.author || "Користувач"
+        text: author.name
       })
     );
 

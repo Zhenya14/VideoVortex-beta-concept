@@ -289,6 +289,47 @@
     });
   }
 
+  function resolveUserDisplay(uid, fallback = {}) {
+    const state = global.VVState || {};
+    const currentUid = state.currentUser?.uid || "";
+    const currentProfile =
+      uid && currentUid === uid ? state.currentUserData || {} : {};
+    const publicProfile = uid ? state.allPublicUsersMap?.[uid] || {} : {};
+    const profile =
+      Object.keys(currentProfile).length || Object.keys(publicProfile).length
+        ? { ...publicProfile, ...currentProfile }
+        : {};
+
+    const hasField = (key) => Object.prototype.hasOwnProperty.call(profile, key);
+    const fallbackName =
+      fallback.name ||
+      fallback.author ||
+      fallback.commentAuthor ||
+      fallback.username ||
+      "Користувач";
+    const name = String(profile.name || profile.username || fallbackName);
+
+    const hasProfileAvatar =
+      hasField("avatar") || hasField("avatarUrl") || hasField("avatarId");
+    const avatarUrl = hasProfileAvatar
+      ? String(profile.avatar || profile.avatarUrl || "")
+      : String(fallback.avatarUrl || fallback.avatar || "");
+    const avatarId = hasProfileAvatar
+      ? String(profile.avatarId || "")
+      : String(fallback.avatarId || "");
+
+    return {
+      uid: String(uid || fallback.uid || ""),
+      name,
+      avatarUrl,
+      avatarId,
+      color: hasField("color")
+        ? profile.color
+        : fallback.color || fallback.authorColor || fallback.avatarColor || "",
+      supername: String(profile.supername || fallback.supername || "")
+    };
+  }
+
   function applyAvatarElement(targetEl, options) {
     if (!targetEl) return;
     const rawDirect = resolveAvatarUrl(options?.avatarUrl || options?.avatar || options?.avatarId);
@@ -381,6 +422,7 @@
     resolveCachedImageUrl,
     resolveAvatarUrl,
     resolveWallpaperUrl,
+    resolveUserDisplay,
     applyWallpaperElement,
     applyAvatarElement,
     formatDate,
