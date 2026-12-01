@@ -375,6 +375,10 @@
   function bindGlobalNavigation() {
     document.querySelectorAll("[data-nav]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (btn.classList.contains("nav-brand") && btn.dataset.dynamicActive === "true") {
+          global.VVDynamicHeader?.scrollToTarget?.();
+          return;
+        }
         const target = btn.getAttribute("data-nav");
         global.VVRouter.navigate(target);
       });
@@ -677,6 +681,16 @@
     if (global.auth) {
       global.auth.onAuthStateChanged((user) => {
         global.VVState.currentUser = user;
+
+        const needsVerification = Boolean(user && user.email && !user.emailVerified);
+        global.VVViews.setVerificationGate?.(needsVerification, user);
+        if (needsVerification) {
+          global.VVState.subscribedUids = new Set();
+          syncAuthVisibility(false, Boolean(user));
+          global.VVRouter?.navigate?.("auth");
+          return;
+        }
+
         const isAuthorized = global.VVState.isAuthorized();
         syncAuthVisibility(isAuthorized, Boolean(user));
 

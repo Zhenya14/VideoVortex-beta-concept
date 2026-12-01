@@ -678,6 +678,11 @@ const editBtn = isOwner
             video.isPrivate = result.isPrivate;
 
             titleHeading.textContent = result.title;
+            global.VVDynamicHeader?.set({
+              type: "video",
+              title: result.title || "Відео",
+              targetEl: titleHeading
+            });
 
             global.VV.showToast("Зміни збережено", "success");
 
@@ -936,6 +941,12 @@ const editBtn = isOwner
     );
 
     container.appendChild(shell);
+
+    global.VVDynamicHeader?.set({
+      type: "video",
+      title: video.title || "Відео",
+      targetEl: titleHeading
+    });
 
     activeReactionsRef = global.db.ref(`reactions/${videoKey}`);
     activeReactionsHandler = (snap) => {

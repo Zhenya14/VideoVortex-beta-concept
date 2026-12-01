@@ -453,28 +453,33 @@
         "div",
         { className: "profile-nt-body" },
         profAvatarEl,
-        el(
-          "div",
-          { className: "profile-nt-identity" },
-          el(
+        (() => {
+          const profileNameHeading = el(
             "h1",
             { className: "profile-name-row", style: { margin: "0" } },
             el("span", { text: displayName }),
             profile.verifiedBadge ? global.VVComponents.createVerifiedBadge(profile.verifiedBadge) : null
-          ),
-          supername ? el("div", { className: "profile-username", text: supername }) : null,
-          profile.privateProfile === true
-            ? el(
-                "span",
-                { className: "profile-private-badge" },
-                icon("lock"),
-                el("span", {
-                  dataset: { i18n: "profile-private-badge" },
-                  text: tr("profile-private-badge", "Приватний профіль")
-                })
-              )
-            : null
-        ),
+          );
+          // expose for dynamic header after mount
+          container.__vvProfileNameHeading = profileNameHeading;
+          return el(
+            "div",
+            { className: "profile-nt-identity" },
+            profileNameHeading,
+            supername ? el("div", { className: "profile-username", text: supername }) : null,
+            profile.privateProfile === true
+              ? el(
+                  "span",
+                  { className: "profile-private-badge" },
+                  icon("lock"),
+                  el("span", {
+                    dataset: { i18n: "profile-private-badge" },
+                    text: tr("profile-private-badge", "Приватний профіль")
+                  })
+                )
+              : null
+          );
+        })(),
         el(
           "div",
           { className: "profile-nt-stats" },
@@ -556,6 +561,17 @@
         el("div", { className: "profile-nt-layout" }, asideColumn, mainColumn)
       )
     );
+
+    const profileNameHeading = container.__vvProfileNameHeading;
+    if (profileNameHeading) {
+      global.VVDynamicHeader?.set({
+        type: "profile",
+        title: displayName,
+        targetEl: profileNameHeading,
+        avatarUrl: global.VV.resolveAvatarUrl?.(profile.avatarId || profile.avatar) || profile.avatar || "",
+        avatarColor: global.VV.sanitizeSolidColor?.(profile.color, displayName) || profile.color || ""
+      });
+    }
   }
 
   global.VVBus?.on("router:change", ({ view }) => {

@@ -12,10 +12,23 @@
         "div",
         { className: "nav-brand", "data-nav": "home" },
         el("img", {
+          id: "site-logo",
+          className: "nav-brand-logo",
           src: "assets/images/logos/VideoVortex_logo_192x192.png",
           alt: "VideoVortex"
         }),
-        el("span", { text: "VideoVortex" })
+        el("span", { className: "nav-brand-text", text: "VideoVortex" }),
+        el(
+          "span",
+          {
+            className: "nav-dynamic-wrap hidden",
+            id: "nav-dynamic-wrap",
+            "aria-live": "polite"
+          },
+          icon("arrow_upward"),
+          el("span", { className: "nav-dynamic-avatar hidden", id: "nav-dynamic-avatar" }),
+          el("span", { className: "nav-dynamic-title", id: "nav-dynamic-title" })
+        )
       ),
       el(
         "div",

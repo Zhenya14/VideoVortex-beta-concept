@@ -45,7 +45,8 @@ nav.top-navbar.is-pinned {
   transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
 }
 
-.nav-brand img {
+.nav-brand img,
+.nav-brand .nav-brand-logo {
   width: var(--nav-logo-size);
   height: var(--nav-logo-size);
   min-width: var(--nav-logo-size);
@@ -54,8 +55,99 @@ nav.top-navbar.is-pinned {
   border: 1px solid var(--glass-border);
 }
 
-.nav-brand span {
+.nav-brand > .nav-brand-text {
   display: none;
+}
+
+.nav-brand.is-dynamic .nav-brand-logo,
+.nav-brand.is-dynamic .nav-brand-text {
+  display: none !important;
+}
+
+.nav-dynamic-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: min(52vw, 360px);
+  color: var(--text-primary);
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.nav-brand.is-switching {
+  animation: vv-brand-swap .26s cubic-bezier(.22, 1, .36, 1);
+}
+
+@keyframes vv-brand-swap {
+  0% { opacity: .35; transform: scale(.96); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.nav-brand.is-restoring .nav-brand-logo,
+.nav-brand.is-restoring > .nav-brand-text {
+  animation: vv-brand-restore .32s cubic-bezier(.22, 1, .36, 1);
+}
+
+@keyframes vv-brand-restore {
+  0% { opacity: 0; transform: translateX(-8px) scale(.82); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.nav-dynamic-wrap.hidden {
+  display: none !important;
+}
+
+.nav-dynamic-wrap .material-symbols {
+  font-size: 20px;
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.nav-dynamic-avatar {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+}
+
+.nav-dynamic-avatar.hidden {
+  display: none !important;
+}
+
+.nav-dynamic-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.nav-dynamic-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-dynamic-wrap { transition: none; }
+  .nav-brand.is-switching { animation: none !important; }
+  .nav-brand.is-restoring .nav-brand-logo,
+  .nav-brand.is-restoring > .nav-brand-text { animation: none !important; }
 }
 
 .search-container {
