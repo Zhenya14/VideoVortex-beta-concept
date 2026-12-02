@@ -100,28 +100,40 @@
     );
 
     let pubSnap = null;
-    let userSnap = null;
+let userSnap = null;
 
-    try {
-      [pubSnap, userSnap] = await Promise.all([
-        global.db.ref(`publicUsers/${uid}`).once("value"),
-        global.db.ref(`users/${uid}`).once("value")
-      ]);
-    } catch (error) {
-      console.error("Помилка завантаження профілю:", error);
+const currentUser = global.VVState?.currentUser;
 
-      if (requestId !== profileRequestId) return;
+const isOwnProfile = Boolean(
+  currentUser && currentUser.uid === uid
+);
 
-      clear(container);
+try {
+  const requests = [
+    global.db.ref(`publicUsers/${uid}`).once("value"),
 
-      container.appendChild(
-        createUnavailableNotice(
-          tr("profile-load-error", "Не вдалося завантажити профіль.")
-        )
-      );
+    isOwnProfile
+      ? global.db.ref(`users/${uid}`).once("value")
+      : Promise.resolve(null)
+  ];
 
-      return;
-    }
+  [pubSnap, userSnap] = await Promise.all(requests);
+
+} catch (error) {
+  console.error("Помилка завантаження профілю:", error);
+
+  if (requestId !== profileRequestId) return;
+
+  clear(container);
+
+  container.appendChild(
+    createUnavailableNotice(
+      tr("profile-load-error", "Не вдалося завантажити профіль.")
+    )
+  );
+
+  return;
+}
 
     if (requestId !== profileRequestId) return;
 
@@ -130,15 +142,9 @@
     );
 
     const profile = {
-      ...(pubSnap?.val() || {}),
-      ...(userSnap?.val() || {})
+      ...(userSnap?.val() || {}),
+      ...(pubSnap?.val() || {})
     };
-
-    const currentUser = global.VVState?.currentUser;
-
-    const isOwnProfile = Boolean(
-      currentUser && currentUser.uid === uid
-    );
 
     let isBlocked = false;
 

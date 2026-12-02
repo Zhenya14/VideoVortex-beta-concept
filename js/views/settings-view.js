@@ -99,76 +99,108 @@
     });
   }
 
-  function renderBlockedUsers(uid) {
-    const listEl = document.getElementById("blocked-users-list");
-    if (!listEl || !global.db || !uid) return;
+  
+function renderBlockedUsers(uid) {
+  const listEl = document.getElementById("blocked-users-list");
+  if (!listEl || !global.db || !uid) return;
 
-    if (activeBlockedRef && activeBlockedHandler) {
-      try {
-        activeBlockedRef.off("value", activeBlockedHandler);
-      } catch (e) {}
+  if (activeBlockedRef && activeBlockedHandler) {
+    try {
+      activeBlockedRef.off("value", activeBlockedHandler);
+    } catch (e) {}
+  }
+
+  activeBlockedRef = global.db.ref(`users/${uid}/blockedUsers`);
+
+  activeBlockedHandler = (snap) => {
+    clear(listEl);
+
+    const items = [];
+
+    snap.forEach((child) => {
+      const val = child.val();
+
+      if (val && val.blocked) {
+        items.push({
+          uid: child.key,
+          ...val
+        });
+      }
+    });
+
+    if (!items.length) {
+      listEl.appendChild(
+        global.VVComponents.createEmptyNotice(
+          global.t?.("no-blocked-users") || "Заблокованих користувачів немає.",
+          "no-blocked-users"
+        )
+      );
+      return;
     }
 
-    activeBlockedRef = global.db.ref(`users/${uid}/blockedUsers`);
-    activeBlockedHandler = (snap) => {
-      clear(listEl);
-      const items = [];
-      snap.forEach((child) => {
-        const val = child.val();
-        if (val && val.blocked) {
-          items.push({ uid: child.key, ...val });
-        }
+    items.forEach((entry) => {
+      const nameEl = el("span", {
+        text: entry.userName || entry.uid
       });
 
-      if (!items.length) {
-        listEl.appendChild(
-          global.VVComponents.createEmptyNotice(
-            global.t?.("no-blocked-users") || "Заблокованих користувачів немає.",
-            "no-blocked-users"
-          )
-        );
-        return;
-      }
+      // Отримуємо актуальне ім'я з публічного профілю
+      global.db
+        .ref(`publicUsers/${entry.uid}/name`)
+        .on("value", (nameSnap) => {
+          const currentName = nameSnap.val();
 
-      items.forEach((entry) => {
-        listEl.appendChild(
+          nameEl.textContent =
+            currentName || entry.userName || entry.uid;
+        });
+
+      listEl.appendChild(
+        el(
+          "div",
+          { className: "blocked-user-row" },
+          nameEl,
           el(
-            "div",
-            { className: "blocked-user-row" },
-            el("span", { text: entry.userName || entry.uid }),
-            el(
-              "button",
-              {
-                type: "button",
-                className: "btn",
-                style: { padding: "6px 12px", fontSize: "12.5px" },
-                onClick: async () => {
-                  try {
-                    await global.db.ref(`users/${uid}/blockedUsers/${entry.uid}`).remove();
-                    global.VV.showToast(
-                      global.t?.("user-unblocked") || "Користувача розблоковано",
-                      "info"
-                    );
-                  } catch (err) {
-                    global.VV.showToast(
-                      global.t?.("user-unblock-error") || "Не вдалося розблокувати користувача",
-                      "error"
-                    );
-                  }
-                }
+            "button",
+            {
+              type: "button",
+              className: "btn",
+              style: {
+                padding: "6px 12px",
+                fontSize: "12.5px"
               },
-              icon("lock_open", 15),
-              el("span", {
-                dataset: { i18n: "unblock-user" },
-                text: global.t?.("unblock-user") || "Розблокувати"
-              })
-            )
+              onClick: async () => {
+                try {
+                  await global.db
+                    .ref(`users/${uid}/blockedUsers/${entry.uid}`)
+                    .remove();
+
+                  global.VV.showToast(
+                    global.t?.("user-unblocked") ||
+                      "Користувача розблоковано",
+                    "info"
+                  );
+                } catch (err) {
+                  global.VV.showToast(
+                    global.t?.("user-unblock-error") ||
+                      "Не вдалося розблокувати користувача",
+                    "error"
+                  );
+                }
+              }
+            },
+            icon("lock_open", 15),
+            el("span", {
+              dataset: { i18n: "unblock-user" },
+              text: global.t?.("unblock-user") || "Розблокувати"
+            })
           )
-        );
-      });
-    };
-    activeBlockedRef.on("value", activeBlockedHandler, () => {});
-  }
+        )
+      );
+    });
+  };
+
+  activeBlockedRef.on("value", activeBlockedHandler, () => {});
+}
+
 
   function populateUserForms() {
     const currentUser = global.VVState?.currentUser;
