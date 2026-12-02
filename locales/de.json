@@ -207,5 +207,6 @@
   "profile-no-posts": "Noch keine Beiträge.",
   "profile-no-archive": "Keine Archive",
   "profile-no-reposts": "Noch keine Reposts.",
-  "profile-loading": "Profil wird geladen..."
+  "profile-loading": "Profil wird geladen...",
+  "content-unavailable": "Dieser Inhalt ist derzeit nicht verfügbar."
 }

@@ -20,7 +20,10 @@
   let activeLoadCleanup = null;
   let activeVideoElement = null;
   let activeProfileHandler = null;
-
+function tr(key, fallback) {
+    const val = global.t?.(key);
+    return val && val !== key ? val : fallback;
+}
   function detachVideoListeners() {
     activeRenderToken += 1;
 
@@ -84,8 +87,8 @@
     if (video.authorUid && currentUser) {
       const allowed = await global.VV.canInteractWithUser(currentUser.uid, video.authorUid);
       if (!allowed) {
-        global.VV.showToast("Доступ до цього відео обмежено через блокування", "error");
-        return;
+        global.VV.showToast(tr("content-unavailable", "Цей вміст наразі недоступний."), "error");
+return;
       }
     }
 

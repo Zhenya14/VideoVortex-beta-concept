@@ -207,5 +207,6 @@
   "profile-no-posts": "Дописів ще немає.",
   "profile-no-archive": "Архіви відсутні",
   "profile-no-reposts": "Репостів ще немає.",
-  "profile-loading": "Завантаження профілю..."
+  "profile-loading": "Завантаження профілю...",
+  "content-unavailable": "Цей вміст наразі недоступний."
 }

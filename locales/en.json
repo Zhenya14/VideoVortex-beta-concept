@@ -207,5 +207,6 @@
   "profile-no-posts": "No posts yet.",
   "profile-no-archive": "No archives",
   "profile-no-reposts": "No reposts yet.",
-  "profile-loading": "Loading profile..."
+  "profile-loading": "Loading profile...",
+  "content-unavailable": "This content is currently unavailable."
 }
