@@ -683,31 +683,30 @@ function renderBlockedUsers(uid) {
       }
     });
 
-    document.getElementById("need-support-btn")?.addEventListener("click", async () => {
-      const currentUser = global.VVState?.currentUser;
-      if (!currentUser) return global.VV.showToast("Увійдіть в акаунт", "error");
-      try {
-        await global.db.ref(`supportRequests/${currentUser.uid}`).set({
-          status: "pending",
-          timestamp: Date.now()
-        });
-        global.VV.showToast("Запит на підтримку надіслано", "success");
-      } catch (err) {
-        global.VV.showToast("Не вдалося надіслати запит", "error");
-      }
+
+    document.getElementById("community-guidelines-btn")?.addEventListener("click", async () => {
+      window.open(
+      "https://app.notion.com/p/VideoVortex-283beb289348809183e8e8d185b3c469?source=copy_link",
+      "_blank",
+      "noopener,noreferrer"
+    );
     });
 
-    document.getElementById("i-am-fine-btn")?.addEventListener("click", async () => {
-      const currentUser = global.VVState?.currentUser;
-      if (!currentUser) return;
-      try {
-        await global.db.ref(`supportRequests/${currentUser.uid}`).remove();
-        global.VV.showToast("Запит на підтримку скасовано", "info");
-      } catch (err) {
-        global.VV.showToast("Не вдалося скасувати запит", "error");
-      }
+    document.getElementById("privacy-policy-btn")?.addEventListener("click", async () => {
+      window.open(
+        "https://app.notion.com/p/Privacy-Policy-VideoVortex-40cbeb28934880f5a922ef34e220f2a6?source=copy_link",
+        "_blank",
+        "noopener,noreferrer"
+      )
     });
 
+    document.getElementById("support-project-btn")?.addEventListener("click", async () => {
+      window.open(
+        "https://www.privat24.ua/send/klpq",
+        "_blank",
+        "noopener,noreferrer"
+      )
+    });
     document.getElementById("delete-account-btn")?.addEventListener("click", async () => {
       const currentUser = global.VVState?.currentUser;
       if (!currentUser) return;

@@ -456,15 +456,21 @@
                     { style: { display: "flex", flexWrap: "wrap", gap: "10px" } },
                     el(
                       "button",
-                      { type: "button", id: "need-support-btn", className: "btn" },
-                      icon("help"),
-                      el("span", { "data-i18n": "need-support", text: "Мені потрібна допомога" })
+                      { type: "button", id: "community-guidelines-btn", className: "btn" },
+                      icon("gavel"),
+                      el("span", { "data-i18n": "community-guidelines-btn", text: "Правила спільноти" })
                     ),
                     el(
                       "button",
-                      { type: "button", id: "i-am-fine-btn", className: "btn" },
-                      icon("check_circle"),
-                      el("span", { "data-i18n": "i-am-fine", text: "Я в порядку" })
+                      { type: "button", id: "privacy-policy-btn", className: "btn" },
+                      icon("verified_user"),
+                      el("span", { "data-i18n": "privacy-policy-btn", text: "Політика конфіденційності" })
+                    ),
+                    el(
+                      "button",
+                      { type: "button", id: "support-project-btn", className: "btn" },
+                      icon("volunteer_activism"),
+                      el("span", { "data-i18n": "support-project-btn", text: "Підтримати проект" })
                     )
                   )
                 ),
