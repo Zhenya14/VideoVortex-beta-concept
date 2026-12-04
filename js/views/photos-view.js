@@ -35,6 +35,13 @@
             if (ok) {
               try {
                 await global.db.ref(`photos/${photoKey}`).remove();
+                await global.db.ref(`feed/photos/${photoKey}`).remove();
+              await global.storage.ref(`photos/${photoKey}`).delete()
+    .catch(error => {
+      if (error.code !== 'storage/object-not-found') {
+        throw error;
+      }
+    });
                 global.VV.showToast("Допис видалено", "success");
               } catch (err) {
                 global.VV.showToast("Не вдалося видалити допис", "error");

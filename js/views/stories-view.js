@@ -243,6 +243,12 @@
       if (!story || !currentUser || currentUser.uid !== story.uid) return;
       try {
         await global.db.ref(`stories/${story.id}`).remove();
+        await global.storage.ref(`stories/${story.id}`).delete()
+    .catch(error => {
+      if (error.code !== 'storage/object-not-found') {
+        throw error;
+      }
+    });
         global.VV.showToast("Історію видалено", "success");
         closeStoryViewer();
       } catch (err) {

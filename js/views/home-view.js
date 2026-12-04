@@ -313,14 +313,19 @@ async function renderFeeds(filterQuery = "") {
 
     syncQueryState();
 
-    global.db.ref("videos").on(
-      "value",
-      (snapshot) => {
-        global.VVState.allVideosMap = snapshot.val() || {};
-        renderFeeds(searchInput?.value || "");
-      },
-      () => {}
-    );
+    global.db.ref("feed/videos").on(
+  "value",
+  (snapshot) => {
+    global.VVState.allVideosMap = snapshot.val() || {};
+
+    console.log("Відео:", Object.keys(global.VVState.allVideosMap).length);
+
+    renderFeeds(searchInput?.value || "");
+  },
+  (error) => {
+    console.error("Помилка завантаження:", error);
+  }
+);
 
     global.db.ref("publicUsers").on(
       "value",

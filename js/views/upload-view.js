@@ -195,6 +195,30 @@ if (uploadView && !uploadView.dataset.descriptionHandler) {
           publishDate: new Date().toISOString()
         });
 
+        await global.db.ref(`feed/videos`).push({
+          title,
+          description: desc,
+          url: videoUrl,
+          thumbnail: thumbUrl,
+          author: authorName,
+          authorUid: currentUser.uid,
+          authorAvatar: global.VV.resolveAvatarUrl(
+            currentUserData?.avatar || currentUserData?.avatarId
+          ),
+          authorColor: global.VV.sanitizeSolidColor(currentUserData?.color, authorName),
+          email: currentUser.email || "",
+          views: 0,
+          boostCount: 0,
+          private: Boolean(document.getElementById("video-private-check")?.checked),
+          nsfw: Boolean(document.getElementById("video-nsfw-check")?.checked),
+          domainRestrict: Boolean(document.getElementById("video-domain-check")?.checked),
+          disabledComments: Boolean(document.getElementById("video-nocomments-check")?.checked),
+          autoDelete24h,
+          expiresAt: autoDelete24h ? Date.now() + 86400000 : null,
+          banduraExtra,
+          publishDate: new Date().toISOString(),
+          contentType: 'video'
+        });
         e.target.reset();
         banduraFields?.classList.add("hidden");
         global.VVFeedback.clear("upload-video");

@@ -144,6 +144,10 @@ return;
       .transaction((v) => (Number(v) || 0) + 1)
       .catch(() => {});
 
+    global.db
+      .ref(`feed/videos/${videoKey}/views`)
+      .transaction((v) => (Number(v) || 0) + 1)
+      .catch(() => {});
     const videoEl = el("video", {
       id: "spa-video-element",
       playsinline: true,
@@ -708,6 +712,15 @@ const editBtn = isOwner
                 isPrivate: result.isPrivate
               });
 
+            await global.db
+              .ref(`feed/videos/${videoKey}`)
+              .update({
+                title: result.title,
+                description: result.description,
+                thumbnail,
+                isPrivate: result.isPrivate
+              });
+
             video.title = result.title;
             video.description = result.description;
             video.thumbnail = thumbnail;
@@ -754,6 +767,13 @@ const editBtn = isOwner
               });
               if (!ok) return;
               await global.db.ref(`videos/${videoKey}`).remove();
+              await global.db.ref(`feed/videos/${videoKey}`).remove();
+              await global.storage.ref(`videos/${videoKey}`).delete()
+    .catch(error => {
+      if (error.code !== 'storage/object-not-found') {
+        throw error;
+      }
+    });
               global.VV.showToast("Відео видалено", "success");
               global.VVRouter.navigate("home");
             }
@@ -799,7 +819,7 @@ const editBtn = isOwner
                 const authorName =
                   currentUserData?.name || currentUser.email?.split("@")[0] || "Користувач";
 
-                await global.db.ref("comments").push({
+                await global.db.ref(`commentsByVideo/${videoKey}`).push({
                   videoKey,
                   comment: storedComment,
                   isPrivate,
@@ -1099,9 +1119,7 @@ const editBtn = isOwner
     
 if (!video.disabledComments) {
   activeCommentsRef = global.db
-    .ref("comments")
-    .orderByChild("videoKey")
-    .equalTo(videoKey);
+    .ref(`commentsByVideo/${videoKey}`);
 
   activeCommentsHandler = (snap) => {
     if (renderToken !== activeRenderToken) return;

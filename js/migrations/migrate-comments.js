@@ -1,14 +1,18 @@
-
 (function (global) {
   'use strict';
 
   const OLD_PATH = 'comments';
-
-  const NEW_PATHS = {
-    byVideo: 'commentsByVideo',
-  };
+  const NEW_PATH = 'commentsByVideo';
 
   let migrationRunning = false;
+
+  function isValidKey(value) {
+    return (
+      typeof value === 'string' &&
+      value.trim().length > 0 &&
+      !/[.#$[\]/]/.test(value)
+    );
+  }
 
   async function migrateComments() {
     if (migrationRunning) {
@@ -25,7 +29,7 @@
     migrationRunning = true;
 
     try {
-      // Перевіряємо роль користувача
+      // Перевіряємо роль
       const roleSnapshot = await db
         .ref(`users/${user.uid}/role`)
         .once('value');
@@ -36,7 +40,7 @@
         throw new Error('Недостатньо прав для міграції.');
       }
 
-      console.log('VideoVortex: початок міграції');
+      console.log('[VVMigration] Початок міграції');
 
       // Завантажуємо старі коментарі
       const oldSnapshot = await db
@@ -44,138 +48,88 @@
         .once('value');
 
       const oldComments = oldSnapshot.val() || {};
-
-      // Отримуємо унікальні videoKey
-      const videoKeys = [
-        ...new Set(
-          Object.values(oldComments)
-            .filter(comment =>
-              comment &&
-              typeof comment.videoKey === 'string' &&
-              comment.videoKey.trim() &&
-              !comment.videoKey.includes('/')
-            )
-            .map(comment => comment.videoKey)
-        )
-      ];
-
-      // Читаємо нові коментарі окремо для кожного відео
-      const newComments = {};
-
-      for (const videoKey of videoKeys) {
-        const snapshot = await db
-          .ref(NEW_PATHS.byVideo)
-          .child(videoKey)
-          .once('value');
-
-        newComments[videoKey] = snapshot.val() || {};
-      }
-
-      const updates = {};
+      const entries = Object.entries(oldComments);
 
       let migrated = 0;
-      let skipped = 0;
       let invalid = 0;
+      let failed = 0;
 
-      for (const [commentId, comment] of Object.entries(oldComments)) {
-        if (!comment || typeof comment !== 'object') {
-          invalid++;
-          continue;
-        }
+      console.log('Знайдено коментарів:', entries.length);
 
-        const videoKey = comment.videoKey;
-        const authorUid = comment.authorUid;
+      // Формуємо список коректних записів
+      const validComments = [];
 
+      for (const [commentId, comment] of entries) {
         if (
-          typeof videoKey !== 'string' ||
-          !videoKey.trim() ||
-          videoKey.includes('/') ||
-          videoKey.includes('.') ||
-          videoKey.includes('#') ||
-          videoKey.includes('$') ||
-          videoKey.includes('[') ||
-          videoKey.includes(']')
+          !isValidKey(commentId) ||
+          !comment ||
+          typeof comment !== 'object' ||
+          !isValidKey(comment.videoKey) ||
+          typeof comment.comment !== 'string' ||
+          typeof comment.authorUid !== 'string' ||
+          typeof comment.email !== 'string'
         ) {
           invalid++;
           continue;
         }
 
-        // Перевіряємо дублікати
-        if (
-          newComments[videoKey] &&
-          Object.prototype.hasOwnProperty.call(
-            newComments[videoKey],
-            commentId
+        validComments.push({
+          commentId,
+          videoKey: comment.videoKey,
+          comment: {
+            ...comment,
+            videoKey: comment.videoKey
+          }
+        });
+      }
+
+      // Записуємо по 20 коментарів
+      const chunkSize = 20;
+
+      for (
+        let i = 0;
+        i < validComments.length;
+        i += chunkSize
+      ) {
+        const chunk = validComments.slice(i, i + chunkSize);
+
+        const results = await Promise.allSettled(
+          chunk.map(item =>
+            db
+              .ref(
+                `${NEW_PATH}/${item.videoKey}/${item.commentId}`
+              )
+              .set(item.comment)
           )
-        ) {
-          skipped++;
-          continue;
-        }
-
-        // Основний запис за відео
-        updates[
-          `${NEW_PATHS.byVideo}/${videoKey}/${commentId}`
-        ] = {
-          ...comment,
-          videoKey
-        };
-
-        // Індекс за автором
-        if (
-          typeof authorUid === 'string' &&
-          authorUid.trim() &&
-          !/[.#$[\]/]/.test(authorUid)
-        ) {
-          updates[
-            `${NEW_PATHS.byUser}/${authorUid}/${commentId}`
-          ] = {
-            videoKey,
-            commentId,
-            publishDate: comment.publishDate || null
-          };
-        }
-
-        // Інформація про міграцію
-        updates[
-          `${NEW_PATHS.migration}/${commentId}`
-        ] = {
-          migrated: true,
-          migratedAt: new Date().toISOString(),
-          migratedBy: user.uid,
-          videoKey
-        };
-
-        migrated++;
-      }
-
-      console.log('Знайдено:', Object.keys(oldComments).length);
-      console.log('До перенесення:', migrated);
-      console.log('Пропущено:', skipped);
-      console.log('Некоректних:', invalid);
-
-      if (migrated === 0) {
-        return { migrated, skipped, invalid };
-      }
-
-      // Записуємо пакетами
-      const entries = Object.entries(updates);
-      const chunkSize = 300;
-
-      for (let i = 0; i < entries.length; i += chunkSize) {
-        const chunk = Object.fromEntries(
-          entries.slice(i, i + chunkSize)
         );
 
-        await db.ref().update(chunk);
+        for (const result of results) {
+          if (result.status === 'fulfilled') {
+            migrated++;
+          } else {
+            failed++;
+            console.error(
+              '[VVMigration] Помилка запису:',
+              result.reason
+            );
+          }
+        }
 
         console.log(
-          `Записано ${Math.min(i + chunkSize, entries.length)} / ${entries.length}`
+          `Оброблено: ${Math.min(i + chunkSize, validComments.length)} / ${validComments.length}`
         );
       }
 
-      console.log('Міграцію завершено.');
+      const result = {
+        found: entries.length,
+        migrated,
+        invalid,
+        failed
+      };
 
-      return { migrated, skipped, invalid };
+      console.log('[VVMigration] Результат:', result);
+
+      return result;
 
     } finally {
       migrationRunning = false;
