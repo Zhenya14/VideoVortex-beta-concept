@@ -16,6 +16,7 @@
   let activeReactionsHandler = null;
   let activeCommentsRef = null;
   let activeCommentsHandler = null;
+  let activeCommentsRefreshTimer = null;
   let activeRenderToken = 0;
   let activeLoadCleanup = null;
   let activeVideoElement = null;
@@ -1118,120 +1119,145 @@ const editBtn = isOwner
 
     
 if (!video.disabledComments) {
-  activeCommentsRef = global.db
-    .ref(`commentsByVideo/${videoKey}`);
 
-  activeCommentsHandler = (snap) => {
-    if (renderToken !== activeRenderToken) return;
+      const refreshComments = async () => {
+        if (renderToken !== activeRenderToken) return;
+        if (!commentsList.isConnected) return;
 
-    clear(commentsList);
+        try {
+          const callable = global.firebase
+            .app()
+            .functions("europe-west1")
+            .httpsCallable("getVideoComments");
 
-    const items = [];
+          const result = await callable({ videoKey });
 
-    snap.forEach((child) => {
-      const data = child.val();
+          if (renderToken !== activeRenderToken) return;
+          if (!commentsList.isConnected) return;
 
-      if (!data) return;
+          const commentsData = result.data?.comments || {};
 
-      items.push({
-        key: child.key,
-        ...data
-      });
-    });
+          clear(commentsList);
 
-    // Спочатку нові коментарі
-    items.sort((a, b) => {
-      return new Date(b.publishDate || 0).getTime() -
-             new Date(a.publishDate || 0).getTime();
-    });
-
-    let visibleCount = 0;
-
-    items.forEach((c) => {
-      // Перевірка приватності
-      if (c.isPrivate === true) {
-        const canSeePrivate =
-          currentUser &&
-          (
-            currentUser.uid === c.authorUid ||
-            currentUser.uid === video.authorUid ||
-            currentUser.email === video.email
+          const items = Object.entries(commentsData).map(
+            ([key, data]) => ({
+              key,
+              ...data
+            })
           );
 
-        if (!canSeePrivate) return;
-      }
+          // Спочатку нові коментарі
+          items.sort((a, b) => {
+            return new Date(b.publishDate || 0).getTime() -
+                   new Date(a.publishDate || 0).getTime();
+          });
 
-      const displayText = c.isPrivate
-        ? safeDecodeBase64(c.comment || "")
-        : c.comment || "";
+          let visibleCount = 0;
 
-      const canDelete = Boolean(
-        currentUser &&
-        (
-          currentUser.uid === c.authorUid ||
-          currentUser.uid === video.authorUid
-        )
-      );
+          items.forEach((c) => {
 
-      const commentElement =
-        global.VVComponents.createCommentItem(c, {
-          displayText,
-          canDelete,
+            // Перевірка приватності
+            if (c.isPrivate === true) {
+              const canSeePrivate =
+                currentUser &&
+                (
+                  currentUser.uid === c.authorUid ||
+                  currentUser.uid === video.authorUid ||
+                  currentUser.email === video.email
+                );
 
-          onAuthorClick: (uid) => {
-            if (uid) global.VVViews.openProfile(uid);
-          },
-
-          onDelete: async (key) => {
-            try {
-              await global.db.ref(`comments/${key}`).remove();
-            } catch (error) {
-              console.error("Помилка видалення коментаря:", error);
-              global.VV.showToast(
-                "Не вдалося видалити коментар",
-                "error"
-              );
+              if (!canSeePrivate) return;
             }
+
+            const displayText = c.isPrivate
+              ? safeDecodeBase64(c.comment || "")
+              : c.comment || "";
+
+            const canDelete = Boolean(
+              currentUser &&
+              (
+                currentUser.uid === c.authorUid ||
+                currentUser.uid === video.authorUid
+              )
+            );
+
+            const commentElement =
+              global.VVComponents.createCommentItem(c, {
+                displayText,
+                canDelete,
+
+                onAuthorClick: (uid) => {
+                  if (uid) {
+                    global.VVViews.openProfile(uid);
+                  }
+                },
+
+                onDelete: async (key) => {
+                  try {
+                    await global.db
+                      .ref(`commentsByVideo/${videoKey}/${key}`)
+                      .remove();
+
+                    await refreshComments();
+
+                  } catch (error) {
+                    console.error(
+                      "Помилка видалення коментаря:",
+                      error
+                    );
+
+                    global.VV.showToast(
+                      "Не вдалося видалити коментар",
+                      "error"
+                    );
+                  }
+                }
+              });
+
+            if (commentElement) {
+              commentsList.appendChild(commentElement);
+              visibleCount++;
+            }
+          });
+
+          if (visibleCount === 0) {
+            commentsList.appendChild(
+              el("p", {
+                className: "comments-empty",
+                text: items.length
+                  ? "Немає доступних коментарів."
+                  : "Поки що коментарів немає."
+              })
+            );
           }
-        });
 
-      if (commentElement) {
-        commentsList.appendChild(commentElement);
-        visibleCount++;
-      }
-    });
+          console.log(
+            `[VideoVortex] Коментарів: ${items.length}, відображено: ${visibleCount}`
+          );
 
-    if (visibleCount === 0) {
-      commentsList.appendChild(
-        el("p", {
-          className: "comments-empty",
-          text: items.length
-            ? "Немає доступних коментарів."
-            : "Поки що коментарів немає."
-        })
-      );
+        } catch (error) {
+          console.error(
+            "Помилка завантаження коментарів:",
+            error
+          );
+
+          if (renderToken === activeRenderToken) {
+            global.VV.showToast(
+              "Не вдалося завантажити коментарі" + error.message,
+              "error"
+            );
+          }
+        }
+      };
+
+      // Перше завантаження
+      refreshComments();
+
+      // Періодичне оновлення кожні 10 секунд
+      activeCommentsRefreshTimer = setInterval(() => {
+        refreshComments();
+      }, 10000);
     }
-
-    console.log(
-      `[VideoVortex] Коментарів: ${items.length}, відображено: ${visibleCount}`
-    );
-  };
-
-  activeCommentsRef.on(
-    "value",
-    activeCommentsHandler,
-    (error) => {
-      console.error("Помилка завантаження коментарів:", error);
-
-      if (renderToken === activeRenderToken) {
-        global.VV.showToast(
-          "Не вдалося завантажити коментарі",
-          "error"
-        );
-      }
-    }
-  );
-}
 
 
    

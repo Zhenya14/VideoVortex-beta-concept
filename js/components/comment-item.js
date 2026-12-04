@@ -4,22 +4,36 @@
   const { el, icon, applyAvatarElement, formatDate } = global.VV;
 
 
-function createCommentItem(commentData, options = {}) {
-  const isDeletedAccount =
-  commentData.author == null ||
-  commentData.author === "" ||
-  commentData.author === "Видалений акаунт" ||
-  commentData.commentAuthor == null ||
-  commentData.commentAuthor === "" ||
-  commentData.email == null;
-  const author = global.VV.resolveUserDisplay(commentData.authorUid, {
-    name: isDeletedAccount
-      ? "Видалений акаунт"
-      : commentData.commentAuthor || "Користувач",
 
-    avatarUrl: isDeletedAccount ? null : commentData.authorAvatar,
-    color: commentData.authorColor
-  });
+function createCommentItem(commentData, options = {}) {
+  const authorName = String(
+    commentData.commentAuthor ||
+    commentData.author ||
+    ""
+  ).trim();
+
+  const isDeletedAccount =
+    authorName === "Видалений акаунт" ||
+    (
+      !authorName &&
+      !commentData.authorUid &&
+      !commentData.email
+    );
+
+  const author = global.VV.resolveUserDisplay(
+    commentData.authorUid,
+    {
+      name: isDeletedAccount
+        ? "Видалений акаунт"
+        : authorName || "Користувач",
+
+      avatarUrl: isDeletedAccount
+        ? null
+        : commentData.authorAvatar,
+
+      color: commentData.authorColor
+    }
+  );
 
   const avatarEl = el("div", {
     className: isDeletedAccount
@@ -42,7 +56,11 @@ function createCommentItem(commentData, options = {}) {
     "div",
     {
       className: "comment-author-wrap",
-      dataset: { uid: isDeletedAccount ? "" : commentData.authorUid || "" },
+      dataset: {
+        uid: isDeletedAccount
+          ? ""
+          : commentData.authorUid || ""
+      },
       onClick: () => {
         if (
           !isDeletedAccount &&
@@ -58,7 +76,12 @@ function createCommentItem(commentData, options = {}) {
       text: author.name
     }),
     commentData.isPrivate
-      ? el("span", { className: "badge private" }, icon("lock", 12), "Приватний")
+      ? el(
+          "span",
+          { className: "badge private" },
+          icon("lock", 12),
+          "Приватний"
+        )
       : null,
     el("span", {
       style: {
@@ -76,7 +99,10 @@ function createCommentItem(commentData, options = {}) {
         {
           type: "button",
           className: "btn btn-icon btn-danger",
-          style: { width: "28px", height: "28px" },
+          style: {
+            width: "28px",
+            height: "28px"
+          },
           onClick: () => {
             if (typeof options.onDelete === "function") {
               options.onDelete(commentData.key);
@@ -90,7 +116,12 @@ function createCommentItem(commentData, options = {}) {
   return el(
     "div",
     { className: "comment-item" },
-    el("div", { className: "comment-header" }, authorWrap, deleteBtn),
+    el(
+      "div",
+      { className: "comment-header" },
+      authorWrap,
+      deleteBtn
+    ),
     el("div", {
       className: "comment-body",
       text: options.displayText !== undefined
