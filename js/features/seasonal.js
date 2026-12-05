@@ -396,7 +396,7 @@
       return "halloween";
     }
 
-    if (month === 12 && day >= 5 && day <= 10) {
+    if (month === 12 && day >= 6 && day <= 10) {
       return "stnicholas";
     }
 
