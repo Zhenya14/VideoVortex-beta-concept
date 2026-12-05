@@ -525,9 +525,18 @@
 
   function initScrollEffects() {
     const topNav = document.querySelector("nav.top-navbar");
-    const bottomDock = document.querySelector(".bottom-dock-wrap");
+    const smartMenu = document.getElementById("smart-menu");
+    const plusButton = document.getElementById("plus-button");
+    const bottomDockItems = [smartMenu, plusButton].filter(Boolean);
     const goTopBtn = document.getElementById("go-top-btn");
-    if (!topNav && !bottomDock && !goTopBtn) return;
+    if (!topNav && !bottomDockItems.length && !goTopBtn) return;
+
+    if (bottomDockItems.length && !global.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+      bottomDockItems.forEach((item) => {
+        item.classList.add("is-entering");
+        item.addEventListener("animationend", () => item.classList.remove("is-entering"), { once: true });
+      });
+    }
 
     let ticking = false;
     let morphTimer = null;
@@ -551,7 +560,7 @@
       if (topNav) {
         topNav.classList.toggle("is-pinned", y > 10);
       }
-      if (bottomDock) {
+      if (bottomDockItems.length) {
         const isCompactDock = (global.innerWidth || 0) < 960;
         const dist = y - dirAnchorY;
         if (!isCompactDock || y <= 36) {
@@ -562,7 +571,7 @@
         } else if (dist <= -12) {
           dockHidden = false;
         }
-        bottomDock.classList.toggle("is-scroll-hidden", dockHidden);
+        bottomDockItems.forEach((item) => item.classList.toggle("is-scroll-hidden", dockHidden));
         goTopBtn?.classList.toggle("is-dock-hidden", dockHidden);
       }
       if (goTopBtn) {
@@ -585,15 +594,22 @@
       { passive: true }
     );
 
+    const syncDockVisibility = () => {
+      const isAuth = global.VVRouter?.getCurrentView?.() === "auth";
+      bottomDockItems.forEach((item) => item.classList.toggle("is-auth-hidden", isAuth));
+    };
+
     global.VVBus?.on("router:change", () => {
       dockHidden = false;
       lastY = Math.max(0, global.scrollY || document.documentElement.scrollTop || 0);
       dirAnchorY = lastY;
       lastDir = 0;
-      bottomDock?.classList.remove("is-scroll-hidden");
+      bottomDockItems.forEach((item) => item.classList.remove("is-scroll-hidden"));
       goTopBtn?.classList.remove("is-dock-hidden");
+      syncDockVisibility();
       global.requestAnimationFrame(updateScrollUI);
     });
+    syncDockVisibility();
 
     goTopBtn?.addEventListener("click", () => {
       const reduced =

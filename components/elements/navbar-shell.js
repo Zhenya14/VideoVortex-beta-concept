@@ -317,9 +317,8 @@
   };
 
   global.VVElements.createBottomDock = function () {
-    return el(
-      "div",
-      { className: "bottom-dock-wrap" },
+    const frag = document.createDocumentFragment();
+    frag.appendChild(
       el(
         "nav",
         { id: "smart-menu", className: "smart-menu" },
@@ -353,7 +352,9 @@
           icon("settings"),
           el("span", { className: "menu-label", "data-i18n": "settings", text: "Налаштування" })
         )
-      ),
+      )
+    );
+    frag.appendChild(
       el(
         "button",
         {
@@ -365,5 +366,6 @@
         icon("add")
       )
     );
+    return frag;
   };
 })(window);
