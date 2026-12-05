@@ -563,12 +563,12 @@
       if (bottomDockItems.length) {
         const isCompactDock = (global.innerWidth || 0) < 960;
         const dist = y - dirAnchorY;
-        if (!isCompactDock || y <= 36) {
+        if (!isCompactDock || y <= 24) {
           dockHidden = false;
           dirAnchorY = y;
-        } else if (dist >= 18 && y > 72) {
+        } else if (dist > 8 && y > 56) {
           dockHidden = true;
-        } else if (dist <= -12) {
+        } else if (dist < -8) {
           dockHidden = false;
         }
         bottomDockItems.forEach((item) => item.classList.toggle("is-scroll-hidden", dockHidden));

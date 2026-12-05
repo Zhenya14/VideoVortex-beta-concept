@@ -696,7 +696,11 @@ button.search-close-btn:hover {
   opacity: 0;
   pointer-events: none;
 }
-
+#plus-button.is-scroll-hidden {
+  transform: translate3d(-50%, calc(100% + 28px), 0);
+  opacity: 0;
+  pointer-events: none;
+}
 .smart-menu.is-entering,
 #plus-button.is-entering {
   animation: vv-dock-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
