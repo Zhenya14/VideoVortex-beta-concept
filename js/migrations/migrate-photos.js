@@ -49,7 +49,7 @@
           authorUid: photo.authorUid || '',
           publishDate: photo.publishDate || null,
           title: photo.title || '',
-          thumbnail: photo.thumbnail || photo.url || '',
+          url: photo.url || '',
           contentType: 'photo'
         };
 
