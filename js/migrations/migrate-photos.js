@@ -45,6 +45,8 @@
         }
 
         const feedData = {
+          authorAvatar: photo.authorAvatar,
+          author: photo.author,
           description: photo.description|| null,
           authorUid: photo.authorUid || '',
           publishDate: photo.publishDate || null,
