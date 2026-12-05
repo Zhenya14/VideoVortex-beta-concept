@@ -100,92 +100,133 @@
     );
 
     let pubSnap = null;
-let userSnap = null;
+    let userSnap = null;
 
-const currentUser = global.VVState?.currentUser;
+    let accessStatus = "allowed";
+    let accessProfile = null;
 
-const isOwnProfile = Boolean(
-  currentUser && currentUser.uid === uid
-);
+    const currentUser = global.VVState?.currentUser;
 
-try {
-  const requests = [
-    global.db.ref(`publicUsers/${uid}`).once("value"),
-
-    isOwnProfile
-      ? global.db.ref(`users/${uid}`).once("value")
-      : Promise.resolve(null)
-  ];
-
-  [pubSnap, userSnap] = await Promise.all(requests);
-
-} catch (error) {
-  console.error("Помилка завантаження профілю:", error);
-
-  if (requestId !== profileRequestId) return;
-
-  clear(container);
-
-  container.appendChild(
-    createUnavailableNotice(
-      tr("profile-load-error", "Не вдалося завантажити профіль.")
-    )
-  );
-
-  return;
-}
-
-    if (requestId !== profileRequestId) return;
-
-    const accountExists = Boolean(
-      pubSnap?.exists() || userSnap?.exists()
+    const isOwnProfile = Boolean(
+      currentUser && currentUser.uid === uid
     );
 
-    const profile = {
-      ...(userSnap?.val() || {}),
-      ...(pubSnap?.val() || {})
-    };
+    // Завантаження профілю та перевірка доступу
+    try {
+      if (isOwnProfile) {
+        [pubSnap, userSnap] = await Promise.all([
+          global.db.ref(`publicUsers/${uid}`).once("value"),
+          global.db.ref(`users/${uid}`).once("value")
+        ]);
 
-    let isBlocked = false;
+      } else if (currentUser) {
+        // Перевіряємо блокування через Cloud Function
+        const functions = global.firebase
+          .app()
+          .functions("europe-west1");
 
-    if (accountExists && !isOwnProfile && currentUser) {
-      try {
-        const allowed = await global.VV.canInteractWithUser(
-          currentUser.uid,
-          uid
-        );
+        const callable = functions.httpsCallable("getProfileAccess");
 
-        isBlocked = !allowed;
-      } catch (error) {
-        console.error(
-          "Помилка перевірки доступу до профілю:",
-          error
-        );
+        const result = await callable({ uid });
+
+        if (requestId !== profileRequestId) return;
+
+        accessStatus = result.data?.status || "";
+        accessProfile = result.data?.profile || null;
+
+        if (
+          accessStatus === "blocked_by_other" ||
+          accessStatus === "blocked_by_me"
+        ) {
+          // Не читаємо publicUsers напряму.
+          // Використовуємо тільки дані, повернуті сервером.
+          pubSnap = null;
+          userSnap = null;
+
+        } else if (accessStatus === "allowed") {
+          pubSnap = await global.db
+            .ref(`publicUsers/${uid}`)
+            .once("value");
+
+        } else {
+          throw new Error("Невідомий статус доступу до профілю");
+        }
+
+      } else {
+        // Гість може переглядати тільки доступний публічний профіль
+        pubSnap = await global.db
+          .ref(`publicUsers/${uid}`)
+          .once("value");
       }
+
+    } catch (error) {
+      console.error("Помилка завантаження профілю:", error);
+
+      if (requestId !== profileRequestId) return;
+
+      clear(container);
+
+      container.appendChild(
+        createUnavailableNotice(
+          tr(
+            "profile-load-error",
+            "Не вдалося завантажити профіль."
+          )
+        )
+      );
+
+      return;
     }
 
     if (requestId !== profileRequestId) return;
 
-    const isUnavailable = !accountExists || isBlocked;
+    const isBlockedByOther =
+      accessStatus === "blocked_by_other";
+
+    const isBlockedByMe =
+      accessStatus === "blocked_by_me";
+
+    const accountExists = Boolean(
+      isBlockedByOther ||
+      isBlockedByMe ||
+      pubSnap?.exists() ||
+      userSnap?.exists()
+    );
+
+    const profile = {
+      ...(userSnap?.val() || {}),
+      ...(pubSnap?.val() || {}),
+      ...(accessProfile || {})
+    };
+
+    // Статуси доступу
+    const isUnavailable =
+      !accountExists || isBlockedByOther;
+
+    const isContentUnavailable =
+      isUnavailable || isBlockedByMe;
 
     const displayName = isUnavailable
       ? tr("account-not-found", "Акаунт не знайдено")
       : profile.name || profile.username || "Користувач";
+
     const supername = profile.supername
-      ? `@${profile.supername.replace(/^@/, "")}`
+      ? `@${String(profile.supername).replace(/^@+/, "")}`
       : "";
 
     const isPrivate =
       accountExists &&
+      !isContentUnavailable &&
       profile.privateProfile === true &&
       !isOwnProfile;
 
-    const rawWallpaper = profile.wallpaper ||
+    const rawWallpaper =
+      profile.wallpaper ||
       profile.wallpaperUrl ||
       profile.wallpaperId ||
       "";
 
-    const bioText = isUnavailable
+    const bioText = isContentUnavailable
       ? ""
       : String(profile.bio || profile.description || "").trim();
 
@@ -196,7 +237,7 @@ try {
       el("div", { className: "profile-nt-banner-scrim" })
     );
 
-    if (!isUnavailable) {
+    if (!isContentUnavailable) {
       applyWallpaperElement(bannerEl, rawWallpaper);
     }
 
@@ -209,7 +250,10 @@ try {
 
     if (isUnavailable) {
       profAvatarEl.textContent = "❌️";
-      profAvatarEl.style.backgroundColor = `${profile.color}`;
+
+      if (profile.color) {
+        profAvatarEl.style.backgroundColor = profile.color;
+      }
     } else {
       applyAvatarElement(profAvatarEl, {
         avatarId: profile.avatarId,
@@ -229,7 +273,7 @@ try {
     );
 
     // Підписники
-    if (accountExists) {
+    if (!isContentUnavailable) {
       const subsRef = global.db.ref(`subscribers/${uid}`);
 
       activeProfileRefs.push(subsRef);
@@ -237,6 +281,8 @@ try {
       subsRef.on(
         "value",
         (snap) => {
+          if (requestId !== profileRequestId) return;
+
           statSubs.update(snap.numChildren());
         },
         (error) => {
@@ -273,7 +319,9 @@ try {
     });
 
     const subscribeBtn =
-      isAuthorized && !isOwnProfile && !isUnavailable
+      isAuthorized &&
+      !isOwnProfile &&
+      !isContentUnavailable
         ? el(
             "button",
             {
@@ -298,11 +346,15 @@ try {
                   subTextEl.textContent = nowSub
                     ? tr("subscribed", "Ви підписані")
                     : tr("subscribe", "Підписатися");
+
                 } catch (error) {
                   console.error("Помилка підписки:", error);
 
                   global.VV.showToast(
-                    tr("subscribe-error", "Не вдалося змінити підписку"),
+                    tr(
+                      "subscribe-error",
+                      "Не вдалося змінити підписку"
+                    ),
                     "error"
                   );
                 }
@@ -353,6 +405,7 @@ try {
                       ),
                       "success"
                     );
+
                   } else {
                     await global.db
                       .ref(
@@ -361,7 +414,10 @@ try {
                       .set({
                         blocked: true,
                         uid,
-                        userName: profile.name || profile.username || "Користувач"
+                        userName:
+                          profile.name ||
+                          profile.username ||
+                          "Користувач"
                       });
 
                     blockLabelEl.textContent = tr(
@@ -377,6 +433,7 @@ try {
                       "success"
                     );
                   }
+
                 } catch (error) {
                   console.error("Помилка блокування:", error);
 
@@ -400,9 +457,12 @@ try {
         currentUser.uid,
         uid
       ).then((blocked) => {
+        if (requestId !== profileRequestId) return;
+
         blockLabelEl.textContent = blocked
           ? tr("unblock-user", "Розблокувати")
           : tr("block", "Заблокувати");
+
       }).catch((error) => {
         console.error("Помилка перевірки блокування:", error);
       });
@@ -422,7 +482,10 @@ try {
 
           if (!navigator.clipboard?.writeText) {
             global.VV.showToast(
-              tr("clipboard-unavailable", "Буфер обміну недоступний"),
+              tr(
+                "clipboard-unavailable",
+                "Буфер обміну недоступний"
+              ),
               "warning"
             );
             return;
@@ -627,7 +690,7 @@ try {
     );
 
     // Завантаження вмісту профілю
-    if (isUnavailable) {
+    if (isContentUnavailable) {
       const unavailableMessage = tr(
         "content-unavailable",
         "Цей вміст наразі недоступний."
@@ -655,8 +718,10 @@ try {
       repostsGrid.appendChild(
         createUnavailableNotice(unavailableMessage)
       );
+
     } else if (isPrivate) {
       // Приватний профіль
+
     } else {
       // Відео
       const videosRef = global.db
@@ -698,6 +763,7 @@ try {
                 "profile-no-videos"
               )
             );
+
             return;
           }
 
@@ -762,6 +828,7 @@ try {
                 "profile-no-posts"
               )
             );
+
             return;
           }
 
@@ -783,7 +850,10 @@ try {
                         tr("post-deleted", "Допис видалено"),
                         "success"
                       );
+
                     } catch (error) {
+                      console.error(error);
+
                       global.VV.showToast(
                         tr(
                           "post-delete-error",
@@ -849,6 +919,7 @@ try {
                 })
               )
             );
+
             return;
           }
 
@@ -913,6 +984,7 @@ try {
                 "profile-no-reposts"
               )
             );
+
             return;
           }
 
@@ -965,7 +1037,7 @@ try {
               text: displayName
             }),
 
-            !isUnavailable && profile.verifiedBadge
+            !isContentUnavailable && profile.verifiedBadge
               ? global.VVComponents.createVerifiedBadge(
                   profile.verifiedBadge
                 )
@@ -980,14 +1052,15 @@ try {
             { className: "profile-nt-identity" },
             profileNameHeading,
 
-            !isUnavailable && supername
+            !isContentUnavailable && supername
               ? el("div", {
                   className: "profile-username",
                   text: supername
                 })
               : null,
 
-            !isUnavailable && profile.privateProfile === true
+            !isContentUnavailable &&
+            profile.privateProfile === true
               ? el(
                   "span",
                   { className: "profile-private-badge" },
@@ -1043,7 +1116,7 @@ try {
       "div",
       { className: "profile-nt-main" },
 
-      isUnavailable
+      isContentUnavailable
         ? el(
             "div",
             { className: "private-notice-card" },
