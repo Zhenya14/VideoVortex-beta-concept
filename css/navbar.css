@@ -872,7 +872,7 @@ button.search-close-btn:hover {
 }
 
 @media (min-width: 960px) {
-  .bottom-dock-wrap {
+  .smart-menu, #plus-button {
     display: none !important;
   }
 

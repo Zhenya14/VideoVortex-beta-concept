@@ -704,23 +704,20 @@ const editBtn = isOwner
               thumbnail = await uploadTask.ref.getDownloadURL();
             }
 
+            const updates = {
+              title: result.title,
+              description: result.description,
+              thumbnail,
+              isPrivate: result.isPrivate
+            };
+
             await global.db
               .ref(`videos/${videoKey}`)
-              .update({
-                title: result.title,
-                description: result.description,
-                thumbnail,
-                isPrivate: result.isPrivate
-              });
+              .update(updates);
 
             await global.db
               .ref(`feed/videos/${videoKey}`)
-              .update({
-                title: result.title,
-                description: result.description,
-                thumbnail,
-                isPrivate: result.isPrivate
-              });
+              .update(updates);
 
             video.title = result.title;
             video.description = result.description;
@@ -728,6 +725,7 @@ const editBtn = isOwner
             video.isPrivate = result.isPrivate;
 
             titleHeading.textContent = result.title;
+
             global.VVDynamicHeader?.set({
               type: "video",
               title: result.title || "Відео",
@@ -747,7 +745,10 @@ const editBtn = isOwner
         }
       },
       icon("edit"),
-      el("span", { text: "Редагувати" })
+      el("span", {
+        dataset: { i18n: "editBtn" },
+        text: global.t?.("editBtn") || "Редагувати"
+      })
     )
   : null;
 
@@ -780,7 +781,10 @@ const editBtn = isOwner
             }
           },
           icon("delete"),
-          el("span", { text: "Видалити" })
+          el("span", {
+        dataset: { i18n: "deleteBtn" },
+        text: global.t?.("deleteBtn") || "Видалити"
+      })
         )
       : null;
 
@@ -893,7 +897,7 @@ const editBtn = isOwner
 
     const commentSectionBody = video.disabledComments
       ? global.VVComponents.createEmptyNotice("Коментарі вимкнено автором.")
-      : el("div", null, commentFormNode, commentsList);
+      : el("div", null, commentsList, commentFormNode);
 
     const shell = el(
       "div",

@@ -110,6 +110,8 @@
   "shareBtn": "Share",
   "repostBtn": "Repost",
   "saveBtn": "Save",
+  "deleteBtn": "Delete",
+  "editBtn": "Edit",
   "ttsBtn": "Read aloud",
   "my-story": "My story",
   "account-deleted": "Deleted account",
