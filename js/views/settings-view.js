@@ -97,110 +97,127 @@
         if (cg) delete cg.dataset.clearAvatar;
       }
     });
-  }
 
-  
-function renderBlockedUsers(uid) {
-  const listEl = document.getElementById("blocked-users-list");
-  if (!listEl || !global.db || !uid) return;
-
-  if (activeBlockedRef && activeBlockedHandler) {
-    try {
-      activeBlockedRef.off("value", activeBlockedHandler);
-    } catch (e) {}
-  }
-
-  activeBlockedRef = global.db.ref(`users/${uid}/blockedUsers`);
-
-  activeBlockedHandler = (snap) => {
-    clear(listEl);
-
-    const items = [];
-
-    snap.forEach((child) => {
-      const val = child.val();
-
-      if (val && val.blocked) {
-        items.push({
-          uid: child.key,
-          ...val
-        });
+    document.getElementById("settings-wallpaper-file")?.addEventListener("change", (e) => {
+      const file = e.target?.files?.[0];
+      if (!file) {
+        updateWallpaperPreview(global.VVState?.currentUserData?.wallpaperId || global.VVState?.currentUserData?.wallpaper || "");
+        return;
       }
+      const url = URL.createObjectURL(file);
+      updateWallpaperPreview(url);
     });
+  }
 
-    if (!items.length) {
-      listEl.appendChild(
-        global.VVComponents.createEmptyNotice(
-          global.t?.("no-blocked-users") || "Заблокованих користувачів немає.",
-          "no-blocked-users"
-        )
-      );
-      return;
+  function renderBlockedUsers(uid) {
+    const listEl = document.getElementById("blocked-users-list");
+    if (!listEl || !global.db || !uid) return;
+
+    if (activeBlockedRef && activeBlockedHandler) {
+      try {
+        activeBlockedRef.off("value", activeBlockedHandler);
+      } catch (e) {}
     }
 
-    items.forEach((entry) => {
-      const nameEl = el("span", {
-        text: entry.userName || entry.uid
+    activeBlockedRef = global.db.ref(`users/${uid}/blockedUsers`);
+    activeBlockedHandler = (snap) => {
+      clear(listEl);
+      const items = [];
+      snap.forEach((child) => {
+        const val = child.val();
+        if (val && val.blocked) {
+          items.push({ uid: child.key, ...val });
+        }
       });
 
-      // Отримуємо актуальне ім'я з публічного профілю
-      global.db
-        .ref(`publicUsers/${entry.uid}/name`)
-        .on("value", (nameSnap) => {
-          const currentName = nameSnap.val();
-
-          nameEl.textContent =
-            currentName || entry.userName || entry.uid;
-        });
-
-      listEl.appendChild(
-        el(
-          "div",
-          { className: "blocked-user-row" },
-          nameEl,
-          el(
-            "button",
-            {
-              type: "button",
-              className: "btn",
-              style: {
-                padding: "6px 12px",
-                fontSize: "12.5px"
-              },
-              onClick: async () => {
-                try {
-                  await global.db
-                    .ref(`users/${uid}/blockedUsers/${entry.uid}`)
-                    .remove();
-
-                  global.VV.showToast(
-                    global.t?.("user-unblocked") ||
-                      "Користувача розблоковано",
-                    "info"
-                  );
-                } catch (err) {
-                  global.VV.showToast(
-                    global.t?.("user-unblock-error") ||
-                      "Не вдалося розблокувати користувача",
-                    "error"
-                  );
-                }
-              }
-            },
-            icon("lock_open", 15),
-            el("span", {
-              dataset: { i18n: "unblock-user" },
-              text: global.t?.("unblock-user") || "Розблокувати"
-            })
+      if (!items.length) {
+        listEl.appendChild(
+          global.VVComponents.createEmptyNotice(
+            global.t?.("no-blocked-users") || "Заблокованих користувачів немає.",
+            "no-blocked-users"
           )
-        )
-      );
-    });
-  };
+        );
+        return;
+      }
 
-  activeBlockedRef.on("value", activeBlockedHandler, () => {});
-}
+      items.forEach((entry) => {
+        listEl.appendChild(
+          el(
+            "div",
+            { className: "blocked-user-row" },
+            el("span", { text: entry.userName || entry.uid }),
+            el(
+              "button",
+              {
+                type: "button",
+                className: "btn",
+                style: { padding: "6px 12px", fontSize: "12.5px" },
+                onClick: async () => {
+                  try {
+                    await global.db.ref(`users/${uid}/blockedUsers/${entry.uid}`).remove();
+                    global.VV.showToast(
+                      global.t?.("user-unblocked") || "Користувача розблоковано",
+                      "info"
+                    );
+                  } catch (err) {
+                    global.VV.showToast(
+                      global.t?.("user-unblock-error") || "Не вдалося розблокувати користувача",
+                      "error"
+                    );
+                  }
+                }
+              },
+              icon("lock_open", 15),
+              el("span", {
+                dataset: { i18n: "unblock-user" },
+                text: global.t?.("unblock-user") || "Розблокувати"
+              })
+            )
+          )
+        );
+      });
+    };
+    activeBlockedRef.on("value", activeBlockedHandler, () => {});
+  }
 
+  function updateWallpaperPreview(raw) {
+    const wrap = document.getElementById("settings-wallpaper-preview-wrap");
+    const preview = document.getElementById("settings-wallpaper-preview");
+    if (!wrap || !preview) return;
+    const value = String(raw || "").trim();
+    if (!value) {
+      wrap.classList.add("hidden");
+      preview.style.backgroundImage = "";
+      preview.style.backgroundColor = "";
+      return;
+    }
+    wrap.classList.remove("hidden");
+    preview.style.backgroundImage = "";
+    if (typeof global.VV?.applyWallpaperElement === "function") {
+      global.VV.applyWallpaperElement(preview, value);
+    } else if (/^(https?:|data:|blob:)/i.test(value)) {
+      preview.style.backgroundImage = `url("${value}")`;
+    }
+  }
+
+  function updateWallpaperPreviewAvatar() {
+    const el = document.getElementById("settings-wallpaper-preview-avatar");
+    if (!el) return;
+    const currentUserData = global.VVState?.currentUserData || {};
+    const displayName = document.getElementById("settings-name")?.value?.trim() || currentUserData.name || "Користувач";
+    const colorGrid = document.getElementById("settings-color-picker");
+    const selectedColor = colorGrid?.dataset.selected || currentUserData.color;
+    const clearPhoto = colorGrid?.dataset.clearAvatar === "true";
+    const avatarOpts = {
+      avatarUrl: clearPhoto ? "" : currentUserData.avatar,
+      avatarId: clearPhoto ? "" : currentUserData.avatarId,
+      name: displayName,
+      color: selectedColor
+    };
+    if (typeof global.VV?.applyAvatarElement === "function") {
+      global.VV.applyAvatarElement(el, avatarOpts);
+    }
+  }
 
   function populateUserForms() {
     const currentUser = global.VVState?.currentUser;
@@ -298,6 +315,8 @@ function renderBlockedUsers(uid) {
       global.VVComponents?.syncDropdown?.(channelSelect);
     }
 
+    updateWallpaperPreview(currentUserData.wallpaperId || currentUserData.wallpaper || currentUserData.wallpaperUrl || "");
+    updateWallpaperPreviewAvatar();
     renderBlockedUsers(currentUser.uid);
   }
 
@@ -683,30 +702,31 @@ function renderBlockedUsers(uid) {
       }
     });
 
-
-    document.getElementById("community-guidelines-btn")?.addEventListener("click", async () => {
-      window.open(
-      "https://app.notion.com/p/VideoVortex-283beb289348809183e8e8d185b3c469?source=copy_link",
-      "_blank",
-      "noopener,noreferrer"
-    );
+    document.getElementById("need-support-btn")?.addEventListener("click", async () => {
+      const currentUser = global.VVState?.currentUser;
+      if (!currentUser) return global.VV.showToast("Увійдіть в акаунт", "error");
+      try {
+        await global.db.ref(`supportRequests/${currentUser.uid}`).set({
+          status: "pending",
+          timestamp: Date.now()
+        });
+        global.VV.showToast("Запит на підтримку надіслано", "success");
+      } catch (err) {
+        global.VV.showToast("Не вдалося надіслати запит", "error");
+      }
     });
 
-    document.getElementById("privacy-policy-btn")?.addEventListener("click", async () => {
-      window.open(
-        "https://app.notion.com/p/Privacy-Policy-VideoVortex-40cbeb28934880f5a922ef34e220f2a6?source=copy_link",
-        "_blank",
-        "noopener,noreferrer"
-      )
+    document.getElementById("i-am-fine-btn")?.addEventListener("click", async () => {
+      const currentUser = global.VVState?.currentUser;
+      if (!currentUser) return;
+      try {
+        await global.db.ref(`supportRequests/${currentUser.uid}`).remove();
+        global.VV.showToast("Запит на підтримку скасовано", "info");
+      } catch (err) {
+        global.VV.showToast("Не вдалося скасувати запит", "error");
+      }
     });
 
-    document.getElementById("support-project-btn")?.addEventListener("click", async () => {
-      window.open(
-        "https://www.privat24.ua/send/klpq",
-        "_blank",
-        "noopener,noreferrer"
-      )
-    });
     document.getElementById("delete-account-btn")?.addEventListener("click", async () => {
       const currentUser = global.VVState?.currentUser;
       if (!currentUser) return;

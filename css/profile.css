@@ -105,14 +105,7 @@
   overflow: hidden;
   flex-shrink: 0;
 }
-.profile-avatar-unavailable {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32px;
-  background: var(--bg-secondary);
-  overflow: hidden;
-}
+
 .profile-nt-avatar {
   width: 112px;
   height: 112px;
@@ -721,4 +714,63 @@
     background-color: var(--accent-primary);
   }
 }
+
+
+/* Wallpaper preview in settings (profile-like) */
+.settings-wallpaper-preview-wrap { margin-top: 10px; display: grid; gap: 8px; min-width: 0; }
+.settings-wallpaper-preview-wrap.hidden { display: none !important; }
+.settings-wallpaper-preview-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+.settings-wallpaper-preview-card {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-soft);
+  box-shadow: var(--glass-highlight);
+  min-width: 0;
+}
+.settings-wallpaper-preview.profile-preview-banner {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  min-height: 112px;
+  background-color: var(--bg-elevated);
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.settings-wallpaper-preview-body {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.settings-wallpaper-preview-avatar {
+  width: 64px;
+  height: 64px;
+  margin-top: -32px;
+  border-radius: 50%;
+  background-color: var(--bg-surface);
+  border: 3px solid rgba(255,255,255,0.24);
+  box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  position: relative;
+  z-index: 2;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+.settings-wallpaper-preview-lines { display: grid; gap: 6px; width: 100%; max-width: 180px; justify-items: center; }
+.settings-wallpaper-preview-line { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.12); }
+.settings-wallpaper-preview-line.name { width: 72%; height: 10px; background: rgba(255,255,255,0.2); }
+.settings-wallpaper-preview-line.handle { width: 48%; }
+
+/* Prevent overflow in settings/profile forms */
+.settings-shell, .settings-shell * { min-width: 0; }
+.settings-shell input[type="file"],
+.settings-shell input[type="text"],
+.settings-shell input[type="date"],
+.settings-shell select,
+.settings-shell textarea { max-width: 100%; width: 100%; box-sizing: border-box; }
+.settings-form-two-col > * { min-width: 0; overflow: hidden; }
 
