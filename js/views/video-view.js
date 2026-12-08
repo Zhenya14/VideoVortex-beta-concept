@@ -16,15 +16,11 @@
   let activeReactionsHandler = null;
   let activeCommentsRef = null;
   let activeCommentsHandler = null;
-  let activeCommentsRefreshTimer = null;
   let activeRenderToken = 0;
   let activeLoadCleanup = null;
   let activeVideoElement = null;
   let activeProfileHandler = null;
-function tr(key, fallback) {
-    const val = global.t?.(key);
-    return val && val !== key ? val : fallback;
-}
+
   function detachVideoListeners() {
     activeRenderToken += 1;
 
@@ -88,8 +84,8 @@ function tr(key, fallback) {
     if (video.authorUid && currentUser) {
       const allowed = await global.VV.canInteractWithUser(currentUser.uid, video.authorUid);
       if (!allowed) {
-        global.VV.showToast(tr("content-unavailable", "Цей вміст наразі недоступний."), "error");
-return;
+        global.VV.showToast("Доступ до цього відео обмежено через блокування", "error");
+        return;
       }
     }
 
@@ -145,10 +141,6 @@ return;
       .transaction((v) => (Number(v) || 0) + 1)
       .catch(() => {});
 
-    global.db
-      .ref(`feed/videos/${videoKey}/views`)
-      .transaction((v) => (Number(v) || 0) + 1)
-      .catch(() => {});
     const videoEl = el("video", {
       id: "spa-video-element",
       playsinline: true,
@@ -704,20 +696,14 @@ const editBtn = isOwner
               thumbnail = await uploadTask.ref.getDownloadURL();
             }
 
-            const updates = {
-              title: result.title,
-              description: result.description,
-              thumbnail,
-              isPrivate: result.isPrivate
-            };
-
             await global.db
               .ref(`videos/${videoKey}`)
-              .update(updates);
-
-            await global.db
-              .ref(`feed/videos/${videoKey}`)
-              .update(updates);
+              .update({
+                title: result.title,
+                description: result.description,
+                thumbnail,
+                isPrivate: result.isPrivate
+              });
 
             video.title = result.title;
             video.description = result.description;
@@ -725,7 +711,6 @@ const editBtn = isOwner
             video.isPrivate = result.isPrivate;
 
             titleHeading.textContent = result.title;
-
             global.VVDynamicHeader?.set({
               type: "video",
               title: result.title || "Відео",
@@ -745,10 +730,7 @@ const editBtn = isOwner
         }
       },
       icon("edit"),
-      el("span", {
-        dataset: { i18n: "editBtn" },
-        text: global.t?.("editBtn") || "Редагувати"
-      })
+      el("span", { text: "Редагувати" })
     )
   : null;
 
@@ -769,24 +751,54 @@ const editBtn = isOwner
               });
               if (!ok) return;
               await global.db.ref(`videos/${videoKey}`).remove();
-              await global.db.ref(`feed/videos/${videoKey}`).remove();
-              await global.storage.ref(`videos/${videoKey}`).delete()
-    .catch(error => {
-      if (error.code !== 'storage/object-not-found') {
-        throw error;
-      }
-    });
               global.VV.showToast("Відео видалено", "success");
               global.VVRouter.navigate("home");
             }
           },
           icon("delete"),
-          el("span", {
-        dataset: { i18n: "deleteBtn" },
-        text: global.t?.("deleteBtn") || "Видалити"
-      })
+          el("span", { text: "Видалити" })
         )
       : null;
+
+    const RANDOM_COMMENTS = [
+      "Класне відео! 🎬👍",
+      "Дуже цікаво 🤓✨",
+      "Дякую за контент 🙏💖",
+      "Супер пояснення!👌📚",
+      "Підтримую 💪🔥",
+      "Топчик!⭐😎",
+      "Дуже корисно, дякую! 🙌",
+      "Чекаю на наступне відео 👀"
+    ];
+
+    async function improveCommentText() {
+      const text = commentInput.value?.trim();
+      if (!text) {
+        global.VVFeedback?.notify({ scope: "video-comments", type: "error", message: "Напиши коментар для покращення." , fields: [commentInput]});
+        return;
+      }
+      const prev = commentInput.value;
+      commentInput.value = "⏳ Генерується...";
+      commentInput.disabled = true;
+      try {
+        const response = await fetch("https://us-central1-videovortex-235cd.cloudfunctions.net/improveText", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        const raw = await response.text();
+        let data;
+        try { data = JSON.parse(raw); } catch (e) { throw new Error("Invalid server response"); }
+        if (!response.ok || !data?.result) throw new Error(data?.error || "Empty AI response");
+        commentInput.value = data.result;
+      } catch (err) {
+        console.error("AI improve error:", err);
+        commentInput.value = prev;
+        global.VVFeedback?.notify({ scope: "video-comments", type: "error", message: "Не вдалося покращити текст: " + (err.message || err) });
+      } finally {
+        commentInput.disabled = false;
+      }
+    }
 
     const commentInput = el("textarea", {
       placeholder: "Напишіть коментар...",
@@ -824,7 +836,7 @@ const editBtn = isOwner
                 const authorName =
                   currentUserData?.name || currentUser.email?.split("@")[0] || "Користувач";
 
-                await global.db.ref(`commentsByVideo/${videoKey}`).push({
+                await global.db.ref("comments").push({
                   videoKey,
                   comment: storedComment,
                   isPrivate,
@@ -851,6 +863,18 @@ const editBtn = isOwner
             }
           },
           commentInput,
+          el(
+            "div",
+            { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginTop: "8px" } },
+            el("button", { type: "button", className: "btn", style: { padding: "8px 12px", fontSize: "12.5px" }, onClick: () => { commentInput.value = RANDOM_COMMENTS[Math.floor(Math.random() * RANDOM_COMMENTS.length)]; commentInput.focus(); } },
+              icon("casino"),
+              el("span", { text: "Випадковий текст" })
+            ),
+            el("button", { type: "button", className: "btn", style: { padding: "8px 12px", fontSize: "12.5px" }, onClick: () => improveCommentText() },
+              icon("auto_awesome"),
+              el("span", { text: "Покращити (AI)" })
+            )
+          ),
           el(
             "div",
             {
@@ -897,7 +921,7 @@ const editBtn = isOwner
 
     const commentSectionBody = video.disabledComments
       ? global.VVComponents.createEmptyNotice("Коментарі вимкнено автором.")
-      : el("div", null, commentsList, commentFormNode);
+      : el("div", null, commentFormNode, commentsList);
 
     const shell = el(
       "div",
@@ -1121,148 +1145,43 @@ const editBtn = isOwner
       global.speechSynthesis.speak(utter);
     });
 
-    
-if (!video.disabledComments) {
+    if (!video.disabledComments) {
+      activeCommentsRef = global.db
+        .ref("comments")
+        .orderByChild("videoKey")
+        .equalTo(videoKey);
+      activeCommentsHandler = (snap) => {
+        clear(commentsList);
+        const items = [];
+        snap.forEach((child) => items.push({ key: child.key, ...child.val() }));
 
-      const refreshComments = async () => {
-        if (renderToken !== activeRenderToken) return;
-        if (!commentsList.isConnected) return;
+        items.reverse().forEach((c) => {
+          if (c.isPrivate) {
+            const canSeePrivate =
+              currentUser &&
+              (currentUser.uid === c.authorUid ||
+                currentUser.uid === video.authorUid ||
+                currentUser.email === video.email);
+            if (!canSeePrivate) return;
+          }
 
-        try {
-          const callable = global.firebase
-            .app()
-            .functions("europe-west1")
-            .httpsCallable("getVideoComments");
+          const displayText = c.isPrivate ? safeDecodeBase64(c.comment) : c.comment;
+          const canDelete =
+            currentUser &&
+            (currentUser.uid === c.authorUid || currentUser.uid === video.authorUid);
 
-          const result = await callable({ videoKey });
-
-          if (renderToken !== activeRenderToken) return;
-          if (!commentsList.isConnected) return;
-
-          const commentsData = result.data?.comments || {};
-
-          clear(commentsList);
-
-          const items = Object.entries(commentsData).map(
-            ([key, data]) => ({
-              key,
-              ...data
+          commentsList.appendChild(
+            global.VVComponents.createCommentItem(c, {
+              displayText,
+              canDelete,
+              onAuthorClick: (uid) => global.VVViews.openProfile(uid),
+              onDelete: (key) => global.db.ref(`comments/${key}`).remove().catch(() => {})
             })
           );
-
-          // Спочатку нові коментарі
-          items.sort((a, b) => {
-            return new Date(b.publishDate || 0).getTime() -
-                   new Date(a.publishDate || 0).getTime();
-          });
-
-          let visibleCount = 0;
-
-          items.forEach((c) => {
-
-            // Перевірка приватності
-            if (c.isPrivate === true) {
-              const canSeePrivate =
-                currentUser &&
-                (
-                  currentUser.uid === c.authorUid ||
-                  currentUser.uid === video.authorUid ||
-                  currentUser.email === video.email
-                );
-
-              if (!canSeePrivate) return;
-            }
-
-            const displayText = c.isPrivate
-              ? safeDecodeBase64(c.comment || "")
-              : c.comment || "";
-
-            const canDelete = Boolean(
-              currentUser &&
-              (
-                currentUser.uid === c.authorUid ||
-                currentUser.uid === video.authorUid
-              )
-            );
-
-            const commentElement =
-              global.VVComponents.createCommentItem(c, {
-                displayText,
-                canDelete,
-
-                onAuthorClick: (uid) => {
-                  if (uid) {
-                    global.VVViews.openProfile(uid);
-                  }
-                },
-
-                onDelete: async (key) => {
-                  try {
-                    await global.db
-                      .ref(`commentsByVideo/${videoKey}/${key}`)
-                      .remove();
-
-                    await refreshComments();
-
-                  } catch (error) {
-                    console.error(
-                      "Помилка видалення коментаря:",
-                      error
-                    );
-
-                    global.VV.showToast(
-                      "Не вдалося видалити коментар",
-                      "error"
-                    );
-                  }
-                }
-              });
-
-            if (commentElement) {
-              commentsList.appendChild(commentElement);
-              visibleCount++;
-            }
-          });
-
-          if (visibleCount === 0) {
-            commentsList.appendChild(
-              el("p", {
-                className: "comments-empty",
-                text: items.length
-                  ? "Немає доступних коментарів."
-                  : "Поки що коментарів немає."
-              })
-            );
-          }
-
-          console.log(
-            `[VideoVortex] Коментарів: ${items.length}, відображено: ${visibleCount}`
-          );
-
-        } catch (error) {
-          console.error(
-            "Помилка завантаження коментарів:",
-            error
-          );
-
-          if (renderToken === activeRenderToken) {
-            global.VV.showToast(
-              "Не вдалося завантажити коментарі" + error.message,
-              "error"
-            );
-          }
-        }
+        });
       };
-
-      // Перше завантаження
-      refreshComments();
-
-      // Періодичне оновлення кожні 10 секунд
-      activeCommentsRefreshTimer = setInterval(() => {
-        refreshComments();
-      }, 10000);
+      activeCommentsRef.on("value", activeCommentsHandler, () => {});
     }
-
 
    
 const allVideosMap = global.VVState?.allVideosMap || {};

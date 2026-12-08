@@ -206,6 +206,36 @@
               })
             ),
             el(
+              "p",
+              {
+                id: "signup-under13-note",
+                className: "hidden",
+                style: { margin: "4px 0 0", color: "#ffcc66", fontSize: "13px", lineHeight: "1.45" },
+                text: "Користувачам молодше 13 років для реєстрації потрібне схвалення батьків або опікунів. Вкажіть email батьків/опікунів — на нього буде надіслано лист."
+              }
+            ),
+            el(
+              "div",
+              { id: "signup-parental-email-row", className: "form-row hidden" },
+              el("label", { for: "signup-parent-email", text: "Email батьків/опікунів" }),
+              el("input", {
+                type: "email",
+                id: "signup-parent-email",
+                placeholder: "parent@example.com"
+              })
+            ),
+            el(
+              "div",
+              { id: "signup-parental-row", className: "switch-row hidden", style: { marginTop: "0" } },
+              el("span", { className: "switch-label", text: "Підтверджую, що маю згоду батьків/опікунів" }),
+              el(
+                "label",
+                { className: "switch-toggle" },
+                el("input", { type: "checkbox", id: "signup-parental-consent" }),
+                el("span", { className: "slider" })
+              )
+            ),
+            el(
               "div",
               { className: "form-row" },
               el("label", {

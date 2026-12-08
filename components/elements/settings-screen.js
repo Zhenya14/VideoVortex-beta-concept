@@ -343,6 +343,7 @@
                       )
                     ),
                     buildSwitchRow("privacy", "Приватність профілю", "settings-private-profile"),
+                    buildSwitchRow("anonymous-profile", "Анонімний профіль", "settings-anonymous-profile"),
                     el(
                       "div",
                       { className: "settings-form-two-col" },

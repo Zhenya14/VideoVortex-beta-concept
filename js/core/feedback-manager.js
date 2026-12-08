@@ -178,6 +178,13 @@
       slot.classList.add("vv-shake");
     }
 
+    // Keep inline feedback visible near current action (don't force scroll to top)
+    try {
+      const r = slot.getBoundingClientRect();
+      const outOfView = r.top < 8 || r.bottom > (window.innerHeight - 8);
+      if (outOfView) slot.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    } catch (e) {}
+
     if (opts.autoHideMs && opts.autoHideMs > 0) {
       const targetMsg = opts.message;
       setTimeout(() => {

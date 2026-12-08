@@ -1,6 +1,8 @@
 (function (global) {
   'use strict';
 
+  let verificationPoll = null;
+
   function isMotionReduced() {
     return (
       document.body.classList.contains("reduced-motion") ||
@@ -297,6 +299,35 @@
       }
     });
 
+    function getAgeFromBirthdate(value) {
+      if (!value) return null;
+      const birth = new Date(value);
+      if (Number.isNaN(birth.getTime())) return null;
+      const today = new Date();
+      let age = today.getFullYear() - birth.getFullYear();
+      const m = today.getMonth() - birth.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+      return age;
+    }
+
+    function syncParentalConsentUI() {
+      const birthdate = document.getElementById("signup-birthdate")?.value || "";
+      const age = getAgeFromBirthdate(birthdate);
+      const under13 = age !== null && age < 13;
+      document.getElementById("signup-under13-note")?.classList.toggle("hidden", !under13);
+      document.getElementById("signup-parental-row")?.classList.toggle("hidden", !under13);
+      document.getElementById("signup-parental-email-row")?.classList.toggle("hidden", !under13);
+      if (!under13) {
+        const cb = document.getElementById("signup-parental-consent");
+        if (cb) cb.checked = false;
+        const pe = document.getElementById("signup-parent-email");
+        if (pe) pe.value = "";
+      }
+    }
+
+    document.getElementById("signup-birthdate")?.addEventListener("change", syncParentalConsentUI);
+    document.getElementById("signup-birthdate")?.addEventListener("input", syncParentalConsentUI);
+
     document.getElementById("signup-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("signup-name")?.value.trim();
@@ -304,6 +335,8 @@
       const email = document.getElementById("signup-email")?.value.trim();
       const birthdate = document.getElementById("signup-birthdate")?.value || "";
       const password = document.getElementById("signup-password")?.value;
+      const parentalConsent = Boolean(document.getElementById("signup-parental-consent")?.checked);
+      const parentEmail = document.getElementById("signup-parent-email")?.value.trim() || "";
 
       if (!name || !email || !password || !global.auth) {
         global.VVFeedback.notify({
@@ -317,6 +350,29 @@
         return;
       }
 
+      const age = getAgeFromBirthdate(birthdate);
+      if (age !== null && age < 13) {
+        syncParentalConsentUI();
+        if (!parentEmail) {
+          global.VVFeedback.notify({
+            scope: "auth",
+            type: "error",
+            message: "Вкажіть email батьків або опікунів — на нього буде надіслано лист для схвалення.",
+            fields: ["#signup-parent-email"]
+          });
+          return;
+        }
+        if (!parentalConsent) {
+          global.VVFeedback.notify({
+            scope: "auth",
+            type: "error",
+            message: "Користувачам молодше 13 років потрібне схвалення батьків або опікунів. Підтвердьте згоду, щоб продовжити.",
+            fields: ["#signup-parental-consent"]
+          });
+          return;
+        }
+      }
+
       global.VVBus?.emit("feedback:clear", { scope: "auth" });
       setAuthEnteringState("entering", "auth-creating");
       try {
@@ -324,6 +380,8 @@
         const uid = cred.user.uid;
         const color = global.VV.pickSolidColor(name);
 
+        const ageAtSignup = getAgeFromBirthdate(birthdate);
+        const needsParentalApproval = ageAtSignup !== null && ageAtSignup < 13;
         const userProfile = {
           name,
           supername: supername || name.toLowerCase().replace(/\s+/g, "_"),
@@ -333,6 +391,10 @@
           avatar: "",
           wallpaperId: global.VV.DEFAULT_THUMBNAIL,
           color,
+          parentalConsent: needsParentalApproval ? Boolean(parentalConsent) : null,
+          parentalConsentAt: needsParentalApproval && parentalConsent ? new Date().toISOString() : null,
+          parentEmail: needsParentalApproval ? (parentEmail || "") : "",
+          parentalApprovalStatus: needsParentalApproval ? "pending" : null,
           createdAt: new Date().toISOString()
         };
 
@@ -346,12 +408,44 @@
           privateProfile: false
         });
 
+        if (needsParentalApproval && parentEmail) {
+          const approvalPayload = {
+            uid,
+            childName: name,
+            childEmail: email,
+            parentEmail,
+            birthdate,
+            status: "pending",
+            createdAt: new Date().toISOString()
+          };
+          await global.db.ref(`parentalApprovals/${uid}`).set(approvalPayload);
+          // Best-effort email send via Firebase callable function (if deployed).
+          try {
+            if (global.firebase?.functions) {
+              const fn = global.firebase.app().functions('us-central1').httpsCallable('sendParentalApprovalEmail');
+              await fn(approvalPayload);
+            } else {
+              // fallback: trigger HTTPS endpoint if available
+              await fetch("https://us-central1-videovortex-235cd.cloudfunctions.net/sendParentalApprovalEmail", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(approvalPayload)
+              }).catch(() => null);
+            }
+          } catch (mailErr) {
+            console.warn("Parental approval email was not sent automatically:", mailErr);
+          }
+        }
+
         await cred.user.sendEmailVerification();
         e.target.reset();
+        syncParentalConsentUI();
         resetPasswordFields();
         setAuthEnteringState("idle");
         setVerificationGate(true, cred.user);
-        global.VV.showToast("Лист верифікації надіслано на пошту", "success");
+        global.VV.showToast(needsParentalApproval && parentEmail
+          ? "Акаунт створено. Лист для схвалення батьків/опікунів надіслано."
+          : "Лист верифікації надіслано на пошту", "success");
       } catch (err) {
         setAuthEnteringState("idle");
         global.VVFeedback.notify({
@@ -461,4 +555,5 @@
   global.VVViews = global.VVViews || {};
   global.VVViews.initAuthView = initAuthView;
   global.VVViews.switchAuthMode = switchAuthMode;
+  global.VVViews.setVerificationGate = setVerificationGate;
 })(window);

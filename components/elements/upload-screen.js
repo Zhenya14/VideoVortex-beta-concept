@@ -49,18 +49,17 @@
       ),
       el(
         "div",
-        {
-          id: "upload-forms-grid",
-          className: "hidden",
-          style: {
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(320px,1fr))",
-            gap: "20px"
-          }
-        },
+        { id: "upload-forms-grid", className: "hidden", style: { display: "grid", gap: "20px" } },
+        el("div", { className: "panel-card", style: { padding: "12px" } },
+          el("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "10px" } },
+            el("button", { type: "button", className: "btn btn-primary", id: "upload-tab-video", "data-upload-tab": "video", style: { width: "100%", justifyContent: "center" } }, icon("video_call"), el("span", { text: "Відео" })),
+            el("button", { type: "button", className: "btn", id: "upload-tab-photo", "data-upload-tab": "photo", style: { width: "100%", justifyContent: "center" } }, icon("add_photo_alternate"), el("span", { text: "Фото" })),
+            el("button", { type: "button", className: "btn", id: "upload-tab-story", "data-upload-tab": "story", style: { width: "100%", justifyContent: "center" } }, icon("auto_stories"), el("span", { text: "Історія" }))
+          )
+        ),
         el(
           "div",
-          { className: "panel-card" },
+          { id: "upload-panel-video", className: "panel-card" },
           el(
             "h3",
             { className: "section-title", style: { marginBottom: "16px" } },
@@ -168,37 +167,54 @@
             buildSwitchRow("domain-restrict", "Лише для мого поштового домену", "video-domain-check"),
             buildSwitchRow("disable-comments", "Вимкнути коментарі", "video-nocomments-check"),
             buildSwitchRow("autodelete-24h", "Автовидалення через 24 години", "video-autodelete-check"),
-            buildSwitchRow("bandura-meta", "Метадані виступу (Бандура)", "video-bandura-toggle"),
+            buildSwitchRow("bandura-meta", "🎵 Це бандурне відео / Метадані (Бандура)", "video-bandura-toggle"),
             el(
               "div",
               { id: "bandura-fields-box", className: "form-grid hidden" },
-              el(
-                "div",
-                { className: "form-row" },
-                el("label", {
-                  for: "bandura-instrument",
-                  "data-i18n": "bandura-instrument",
-                  text: "Тип інструмента / стрій"
-                }),
-                el("input", {
-                  type: "text",
-                  id: "bandura-instrument",
-                  placeholder: "Наприклад: Харківська / Чернігівська"
-                })
+              el("div", { className: "form-row" },
+                el("label", { for: "bandura-style", text: "Тип виконання" }),
+                el("select", { id: "bandura-style" },
+                  el("option", { value: "Соло", text: "Соло" }),
+                  el("option", { value: "Дует", text: "Дует" }),
+                  el("option", { value: "Ансамбль", text: "Ансамбль" })
+                )
               ),
-              el(
-                "div",
-                { className: "form-row" },
-                el("label", {
-                  for: "bandura-tempo",
-                  "data-i18n": "bandura-tempo",
-                  text: "Темп / Тональність"
-                }),
-                el("input", {
-                  type: "text",
-                  id: "bandura-tempo",
-                  placeholder: "Наприклад: 92 BPM, Ля мінор"
-                })
+              el("div", { className: "form-row" },
+                el("label", { for: "bandura-key", text: "Тональність" }),
+                el("input", { type: "text", id: "bandura-key", placeholder: "Напр. D minor" })
+              ),
+              el("div", { className: "form-row" },
+                el("label", { for: "bandura-difficulty", text: "Рівень складності" }),
+                el("select", { id: "bandura-difficulty" },
+                  el("option", { value: "Початковий", text: "Початковий" }),
+                  el("option", { value: "Середній", text: "Середній" }),
+                  el("option", { value: "Високий", text: "Високий" })
+                )
+              ),
+              el("div", { className: "form-row" },
+                el("label", { for: "bandura-tempo", text: "Темп (BPM)" }),
+                el("input", { type: "number", id: "bandura-tempo", min: "40", max: "240", placeholder: "120" })
+              ),
+              buildSwitchRow("bandura-slow-label", "Режим сповільненого відтворення (для навчання)", "bandura-slow"),
+              el("div", { className: "form-row" },
+                el("label", { for: "bandura-event", text: "Місце/подія виконання" }),
+                el("input", { type: "text", id: "bandura-event", placeholder: "Концерт, студія, онлайн" })
+              ),
+              el("div", { className: "form-row" },
+                el("label", { for: "bandura-year", text: "Рік запису" }),
+                el("input", { type: "number", id: "bandura-year", min: "1900", max: "2100", placeholder: "2026" })
+              ),
+              el("div", { className: "form-row" },
+                el("label", { for: "bandura-performer", text: "Виконавець / Аранжувальник" }),
+                el("input", { type: "text", id: "bandura-performer", placeholder: "Ім'я виконавця або ансамблю" })
+              ),
+              el("div", { className: "form-row" },
+                el("label", { for: "bandura-tags", text: "Ключові слова / теги" }),
+                el("input", { type: "text", id: "bandura-tags", placeholder: "бандура, етно, концерт" })
+              ),
+              el("div", { className: "form-row" },
+                el("label", { for: "bandura-markers", text: "Маркери розділів (куплет, приспів, соло)" }),
+                el("input", { type: "text", id: "bandura-markers", placeholder: "0:00 - вступ, 0:30 - куплет" })
               )
             ),
             el(
@@ -211,7 +227,7 @@
         ),
         el(
           "div",
-          { className: "panel-card" },
+          { id: "upload-panel-photo", className: "panel-card hidden" },
           el(
             "h3",
             { className: "section-title", style: { marginBottom: "16px" } },

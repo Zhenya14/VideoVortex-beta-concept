@@ -301,32 +301,40 @@
         : {};
 
     const hasField = (key) => Object.prototype.hasOwnProperty.call(profile, key);
+    const isAnonymous = profile.anonymous === true;
     const fallbackName =
       fallback.name ||
       fallback.author ||
       fallback.commentAuthor ||
       fallback.username ||
       "Користувач";
-    const name = String(profile.name || profile.username || fallbackName);
+    const name = isAnonymous ? "Анонім" : String(profile.name || profile.username || fallbackName);
 
     const hasProfileAvatar =
       hasField("avatar") || hasField("avatarUrl") || hasField("avatarId");
-    const avatarUrl = hasProfileAvatar
-      ? String(profile.avatar || profile.avatarUrl || "")
-      : String(fallback.avatarUrl || fallback.avatar || "");
-    const avatarId = hasProfileAvatar
-      ? String(profile.avatarId || "")
-      : String(fallback.avatarId || "");
+    const avatarUrl = isAnonymous
+      ? ""
+      : (hasProfileAvatar
+        ? String(profile.avatar || profile.avatarUrl || "")
+        : String(fallback.avatarUrl || fallback.avatar || ""));
+    const avatarId = isAnonymous
+      ? ""
+      : (hasProfileAvatar
+        ? String(profile.avatarId || "")
+        : String(fallback.avatarId || ""));
 
     return {
       uid: String(uid || fallback.uid || ""),
       name,
       avatarUrl,
       avatarId,
-      color: hasField("color")
-        ? profile.color
-        : fallback.color || fallback.authorColor || fallback.avatarColor || "",
-      supername: String(profile.supername || fallback.supername || "")
+      color: isAnonymous
+        ? ""
+        : (hasField("color")
+          ? profile.color
+          : fallback.color || fallback.authorColor || fallback.avatarColor || ""),
+      supername: isAnonymous ? "" : String(profile.supername || fallback.supername || ""),
+      anonymous: isAnonymous
     };
   }
 

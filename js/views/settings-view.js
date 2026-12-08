@@ -269,12 +269,14 @@
     const inputSuper = document.getElementById("settings-supername");
     const inputBirth = document.getElementById("settings-birthdate");
     const inputPrivate = document.getElementById("settings-private-profile");
+    const inputAnonymous = document.getElementById("settings-anonymous-profile");
     const inputSecondName = document.getElementById("settings-second-channel");
 
     if (inputName) inputName.value = currentUserData.name || "";
     if (inputSuper) inputSuper.value = currentUserData.supername || "";
     if (inputBirth) inputBirth.value = currentUserData.birthdate || "";
     if (inputPrivate) inputPrivate.checked = Boolean(currentUserData.privateProfile);
+    if (inputAnonymous) inputAnonymous.checked = Boolean(currentUserData.anonymous);
     if (inputSecondName) inputSecondName.value = currentUserData.channels?.second?.name || "";
 
     const colorGrid = document.getElementById("settings-color-picker");
@@ -541,6 +543,9 @@
       const privateProfile = Boolean(
         document.getElementById("settings-private-profile")?.checked
       );
+      const anonymousProfile = Boolean(
+        document.getElementById("settings-anonymous-profile")?.checked
+      );
       const secondChannelName =
         document.getElementById("settings-second-channel")?.value.trim() || "";
       const colorGrid = document.getElementById("settings-color-picker");
@@ -567,6 +572,10 @@
         if (privateProfile !== Boolean(currentUserData.privateProfile)) {
           userUpdates.privateProfile = privateProfile;
           publicUpdates.privateProfile = privateProfile;
+        }
+        if (anonymousProfile !== Boolean(currentUserData.anonymous)) {
+          userUpdates.anonymous = anonymousProfile;
+          publicUpdates.anonymous = anonymousProfile;
         }
         if (colorGrid?.dataset.colorDirty === "true" || color !== currentUserData.color) {
           userUpdates.color = color;
