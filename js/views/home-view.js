@@ -12,14 +12,23 @@
   let supportRequestsRef = null;
   let supportRequestsHandler = null;
   let supportAuthObserverInitialized = false;
+
   let activeSupportRequestId = null;
   let activeSupportUserUid = null;
+
   let supportModalQueue = [];
   let isSupportModalOpen = false;
 
+  // --------------------------------------------------
+  // TRANSLATIONS
+  // --------------------------------------------------
+
   function tr(key, fallback) {
     const value = global.t?.(key);
-    return value && value !== key ? value : fallback;
+
+    return value && value !== key
+      ? value
+      : fallback;
   }
 
   // --------------------------------------------------
@@ -39,13 +48,21 @@
 
     if (!name && !handle) return 0;
 
-    if (name === needle || handle === needle) return 3;
+    if (name === needle || handle === needle) {
+      return 3;
+    }
 
-    if (name.startsWith(needle) || handle.startsWith(needle)) {
+    if (
+      name.startsWith(needle) ||
+      handle.startsWith(needle)
+    ) {
       return 2;
     }
 
-    if (name.includes(needle) || handle.includes(needle)) {
+    if (
+      name.includes(needle) ||
+      handle.includes(needle)
+    ) {
       return 1;
     }
 
@@ -60,13 +77,16 @@
 
     if (!needle) return [];
 
-    const usersMap = global.VVState?.allPublicUsersMap || {};
+    const usersMap =
+      global.VVState?.allPublicUsersMap || {};
 
     const matches = Object.entries(usersMap)
       .map(([uid, profile]) => ({
         uid,
         profile,
-        score: profile ? scoreUser(profile, needle) : 0
+        score: profile
+          ? scoreUser(profile, needle)
+          : 0
       }))
       .filter((entry) => entry.score > 0)
       .sort((a, b) => {
@@ -75,11 +95,15 @@
         }
 
         const nameA = String(
-          a.profile.name || a.profile.supername || ''
+          a.profile.name ||
+          a.profile.supername ||
+          ''
         );
 
         const nameB = String(
-          b.profile.name || b.profile.supername || ''
+          b.profile.name ||
+          b.profile.supername ||
+          ''
         );
 
         return nameA.localeCompare(nameB);
@@ -99,7 +123,7 @@
           );
         } catch (error) {
           console.error(
-            'Помилка перевірки блокування користувача:',
+            '[HomeView] User block check error:',
             error
           );
         }
@@ -123,8 +147,13 @@
         { className: 'section-title' },
         icon('person_search'),
         el('span', {
-          dataset: { i18n: 'search-users' },
-          text: tr('search-users', 'Користувачі')
+          dataset: {
+            i18n: 'search-users'
+          },
+          text: tr(
+            'search-users',
+            'Користувачі'
+          )
         })
       ),
 
@@ -133,10 +162,14 @@
         { className: 'user-search-grid' },
 
         users.map(({ uid, profile }) =>
-          global.VVComponents.createUserCard(uid, profile, {
-            onOpen: (targetUid) =>
-              global.VVViews.openProfile(targetUid)
-          })
+          global.VVComponents.createUserCard(
+            uid,
+            profile,
+            {
+              onOpen: (targetUid) =>
+                global.VVViews.openProfile(targetUid)
+            }
+          )
         )
       )
     );
@@ -164,9 +197,16 @@
       return null;
     }
 
-    modal = global.VVElements.createSupportAuthorModal();
+    modal =
+      global.VVElements.createSupportAuthorModal();
 
-    if (!modal) return null;
+    if (!modal) {
+      console.error(
+        '[HomeView] Не вдалося створити support modal'
+      );
+
+      return null;
+    }
 
     document.body.appendChild(modal);
 
@@ -182,14 +222,17 @@
 
     const modal = initializeSupportModal();
 
-    if (!modal) return;
+    if (!modal) {
+      supportModalQueue.unshift(nextRequest);
+      return;
+    }
 
     activeSupportRequestId = nextRequest.requestId;
     activeSupportUserUid = nextRequest.userUid;
+
     isSupportModalOpen = true;
 
-    modal.style.display = 'flex';
-    modal.classList.add('active');
+    modal.classList.remove('hidden');
   }
 
   async function closeSupportModal() {
@@ -201,14 +244,19 @@
     const userUid = activeSupportUserUid;
 
     activeSupportRequestId = null;
+    activeSupportUserUid = null;
+
     isSupportModalOpen = false;
 
     if (modal) {
-      modal.classList.remove('active');
-      modal.style.display = 'none';
+      modal.classList.add('hidden');
     }
 
-    if (requestId && userUid && global.db) {
+    if (
+      requestId &&
+      userUid &&
+      global.db
+    ) {
       try {
         await global.db
           .ref(
@@ -221,7 +269,7 @@
           });
       } catch (error) {
         console.error(
-          '[HomeView] Помилка оновлення запиту:',
+          '[HomeView] Support request update error:',
           error
         );
 
@@ -232,7 +280,6 @@
       }
     }
 
-    // Показуємо наступний запит після закриття попереднього.
     showNextSupportRequest();
   }
 
@@ -268,7 +315,9 @@
           pendingRequests.push({
             requestId: child.key,
             userUid: uid,
-            timestamp: Number(request.timestamp || 0)
+            timestamp: Number(
+              request.timestamp || 0
+            )
           });
         }
       });
@@ -306,7 +355,10 @@
   }
 
   function stopSupportRequestsListener() {
-    if (supportRequestsRef && supportRequestsHandler) {
+    if (
+      supportRequestsRef &&
+      supportRequestsHandler
+    ) {
       supportRequestsRef.off(
         'value',
         supportRequestsHandler
@@ -317,8 +369,10 @@
     supportRequestsHandler = null;
 
     supportModalQueue = [];
+
     activeSupportRequestId = null;
     activeSupportUserUid = null;
+
     isSupportModalOpen = false;
 
     const modal = document.getElementById(
@@ -326,13 +380,12 @@
     );
 
     if (modal) {
-      modal.classList.remove('active');
-      modal.style.display = 'none';
+      modal.classList.add('hidden');
     }
   }
 
   // --------------------------------------------------
-  // AUTH OBSERVER
+  // FIREBASE AUTH OBSERVER
   // --------------------------------------------------
 
   function initializeSupportAuthObserver() {
@@ -359,6 +412,200 @@
     });
   }
 
+    // --------------------------------------------------
+  // SUPPORT RESOURCES MODAL
+  // --------------------------------------------------
+
+  function initializeSupportResourcesModal() {
+    let modal = document.getElementById(
+      'support-resources-modal'
+    );
+
+    if (modal) return modal;
+
+    if (
+      typeof global.VVElements?.createSupportResourcesModal !==
+      'function'
+    ) {
+      console.error(
+        '[HomeView] createSupportResourcesModal не знайдено'
+      );
+
+      return null;
+    }
+
+    modal =
+      global.VVElements.createSupportResourcesModal();
+
+    if (!modal) {
+      console.error(
+        '[HomeView] Не вдалося створити resources modal'
+      );
+
+      return null;
+    }
+
+    document.body.appendChild(modal);
+
+    return modal;
+  }
+
+  function openSupportResourcesModal() {
+    const resourcesModal =
+      initializeSupportResourcesModal();
+
+    if (!resourcesModal) return;
+
+    const authorModal = document.getElementById(
+      'support-author-modal'
+    );
+
+    // Ховаємо основне вікно, але не закриваємо запит.
+    if (authorModal) {
+      authorModal.classList.add('hidden');
+    }
+
+    resourcesModal.classList.remove('hidden');
+  }
+
+  function closeSupportResourcesModal() {
+    const resourcesModal = document.getElementById(
+      'support-resources-modal'
+    );
+
+    if (resourcesModal) {
+      resourcesModal.classList.add('hidden');
+    }
+
+    // Повертаємо основне вікно, якщо запит ще активний.
+    if (activeSupportRequestId && isSupportModalOpen) {
+      const authorModal = document.getElementById(
+        'support-author-modal'
+      );
+
+      authorModal?.classList.remove('hidden');
+    }
+  }
+
+  function needSupport() {
+    openSupportResourcesModal();
+  }
+
+  global.needSupport = needSupport;
+  global.closeSupportResourcesModal =
+    closeSupportResourcesModal;
+  // --------------------------------------------------
+  // FEED FILTERING
+  // --------------------------------------------------
+
+  function filterVideos(allVideosMap, query, currentUser) {
+    return Object.entries(allVideosMap)
+      .filter(([, video]) => {
+        if (!video) return false;
+
+        if (
+          video.expiresAt &&
+          Date.now() > Number(video.expiresAt)
+        ) {
+          return false;
+        }
+
+        if (
+          video.private &&
+          (
+            !currentUser ||
+            (
+              currentUser.uid !== video.authorUid &&
+              currentUser.email !== video.email
+            )
+          )
+        ) {
+          return false;
+        }
+
+        if (!query) return true;
+
+        const author = global.VV.resolveUserDisplay(
+          video.authorUid,
+          {
+            name: video.author,
+            avatarUrl: video.authorAvatar,
+            color: video.authorColor
+          }
+        );
+
+        const titleMatch = String(
+          video.title || ''
+        )
+          .toLowerCase()
+          .includes(query);
+
+        const authorMatch =
+          String(author.name || '')
+            .toLowerCase()
+            .includes(query) ||
+          String(video.author || '')
+            .toLowerCase()
+            .includes(query);
+
+        return titleMatch || authorMatch;
+      });
+  }
+
+  async function filterBlockedVideos(entries, currentUser) {
+    if (!currentUser?.uid) return entries;
+
+    const visibleEntries = [];
+
+    for (const [key, video] of entries) {
+      if (
+        video.authorUid &&
+        video.authorUid !== currentUser.uid
+      ) {
+        let allowed = false;
+
+        try {
+          allowed = await global.VV.canInteractWithUser(
+            currentUser.uid,
+            video.authorUid
+          );
+        } catch (error) {
+          console.error(
+            '[HomeView] Video block check error:',
+            error
+          );
+        }
+
+        if (!allowed) continue;
+      }
+
+      visibleEntries.push([key, video]);
+    }
+
+    return visibleEntries;
+  }
+
+  // --------------------------------------------------
+  // VIDEO CARD RENDERING
+  // --------------------------------------------------
+
+  function createFeedVideoCard(key, video) {
+    return global.VVComponents.createVideoCard(
+      key,
+      video,
+      {
+        onOpen: (videoKey, videoData) =>
+          global.VVViews.openVideo(
+            videoKey,
+            videoData
+          ),
+
+        onAuthorClick: (uid) =>
+          global.VVViews.openProfile(uid)
+      }
+    );
+  }
+
   // --------------------------------------------------
   // FEED RENDERING
   // --------------------------------------------------
@@ -380,91 +627,33 @@
     const currentUser =
       global.VVState?.currentUser;
 
-    const q = String(filterQuery || '')
+    const query = String(filterQuery || '')
       .trim()
       .toLowerCase();
 
-    const entries = Object.entries(allVideosMap)
-      .filter(([, video]) => {
-        if (!video) return false;
+    const entries = filterVideos(
+      allVideosMap,
+      query,
+      currentUser
+    );
 
-        if (
-          video.expiresAt &&
-          Date.now() > Number(video.expiresAt)
-        ) {
-          return false;
-        }
-
-        if (
-          video.private &&
-          (!currentUser ||
-            (
-              currentUser.uid !== video.authorUid &&
-              currentUser.email !== video.email
-            ))
-        ) {
-          return false;
-        }
-
-        if (!q) return true;
-
-        const author = global.VV.resolveUserDisplay(
-          video.authorUid,
-          {
-            name: video.author,
-            avatarUrl: video.authorAvatar,
-            color: video.authorColor
-          }
-        );
-
-        const titleMatch = String(
-          video.title || ''
-        ).toLowerCase().includes(q);
-
-        const authorMatch =
-          author.name.toLowerCase().includes(q) ||
-          String(video.author || '')
-            .toLowerCase()
-            .includes(q);
-
-        return titleMatch || authorMatch;
-      });
-
-    // Перевірка блокувань.
-    const visibleEntries = [];
-
-    for (const [key, video] of entries) {
-      if (video.authorUid && currentUser) {
-        let allowed = false;
-
-        try {
-          allowed = await global.VV.canInteractWithUser(
-            currentUser.uid,
-            video.authorUid
-          );
-        } catch (error) {
-          console.error(
-            'Помилка перевірки блокування:',
-            error
-          );
-        }
-
-        if (!allowed) continue;
-      }
-
-      visibleEntries.push([key, video]);
-    }
+    const visibleEntries = await filterBlockedVideos(
+      entries,
+      currentUser
+    );
 
     if (renderId !== feedRenderId) return;
 
-    // Пошук користувачів.
-    const matchedUsers = q
-      ? await findMatchingUsers(q, currentUser)
+    const matchedUsers = query
+      ? await findMatchingUsers(
+          query,
+          currentUser
+        )
       : [];
 
     if (renderId !== feedRenderId) return;
 
-    // Головна стрічка.
+    // HOME FEED
     if (homeContainer) {
       clear(homeContainer);
 
@@ -479,22 +668,12 @@
         .reverse()
         .forEach(([key, video]) => {
           homeContainer.appendChild(
-            global.VVComponents.createVideoCard(
-              key,
-              video,
-              {
-                onOpen: (k, v) =>
-                  global.VVViews.openVideo(k, v),
-
-                onAuthorClick: (uid) =>
-                  global.VVViews.openProfile(uid)
-              }
-            )
+            createFeedVideoCard(key, video)
           );
         });
     }
 
-    // Популярні відео.
+    // POPULAR FEED
     if (popularContainer) {
       clear(popularContainer);
 
@@ -507,43 +686,29 @@
       visibleEntries
         .slice()
         .sort((a, b) => {
-          const scoreB =
-            Number(b[1].boostCount || 0) * 15 +
-            Number(b[1].views || 0);
-
           const scoreA =
             Number(a[1].boostCount || 0) * 15 +
             Number(a[1].views || 0);
+
+          const scoreB =
+            Number(b[1].boostCount || 0) * 15 +
+            Number(b[1].views || 0);
 
           return scoreB - scoreA;
         })
         .forEach(([key, video]) => {
           popularContainer.appendChild(
-            global.VVComponents.createVideoCard(
-              key,
-              video,
-              {
-                onOpen: (k, v) =>
-                  global.VVViews.openVideo(k, v),
-
-                onAuthorClick: (uid) =>
-                  global.VVViews.openProfile(uid)
-              }
-            )
+            createFeedVideoCard(key, video)
           );
         });
     }
   }
 
   // --------------------------------------------------
-  // HOME VIEW INITIALIZATION
+  // SEARCH
   // --------------------------------------------------
 
-  function initHomeView() {
-    if (!global.db) return;
-
-    initializeSupportAuthObserver();
-
+  function initializeSearch() {
     const topNav = document.querySelector(
       'nav.top-navbar'
     );
@@ -568,13 +733,9 @@
     );
 
     const syncQueryState = () => {
-      const hasQuery = Boolean(
-        searchInput?.value.trim()
-      );
-
       searchContainer?.classList.toggle(
         'has-query',
-        hasQuery
+        Boolean(searchInput?.value.trim())
       );
     };
 
@@ -598,7 +759,9 @@
 
       syncQueryState();
 
-      topNav?.classList.remove('is-search-active');
+      topNav?.classList.remove(
+        'is-search-active'
+      );
 
       searchInput?.blur();
     };
@@ -606,11 +769,14 @@
     if (searchInput) {
       searchInput.addEventListener('input', () => {
         syncQueryState();
+
         renderFeeds(searchInput.value);
       });
 
       searchInput.addEventListener('focus', () => {
-        topNav?.classList.add('is-search-active');
+        topNav?.classList.add(
+          'is-search-active'
+        );
       });
 
       searchInput.addEventListener('blur', () => {
@@ -621,79 +787,102 @@
         }
       });
 
-      searchInput.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          closeTopSearch(true);
-        } else if (event.key === 'Enter') {
-          const activeView =
-            global.VVRouter?.getCurrentView?.();
+      searchInput.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
 
-          if (
-            activeView &&
-            activeView !== 'home' &&
-            activeView !== 'popular'
-          ) {
-            global.VVRouter.navigate('home');
-          }
+            closeTopSearch(true);
+          } else if (event.key === 'Enter') {
+            const activeView =
+              global.VVRouter?.getCurrentView?.();
 
-          renderFeeds(searchInput.value);
+            if (
+              activeView &&
+              activeView !== 'home' &&
+              activeView !== 'popular'
+            ) {
+              global.VVRouter.navigate('home');
+            }
 
-          if (
-            (global.innerWidth || 0) < 600 &&
-            searchInput.value.trim()
-          ) {
-            searchInput.blur();
+            renderFeeds(searchInput.value);
+
+            if (
+              (global.innerWidth || 0) < 600 &&
+              searchInput.value.trim()
+            ) {
+              searchInput.blur();
+            }
           }
         }
-      });
+      );
     }
 
-    searchToggle?.addEventListener('click', () => {
-      openTopSearch();
-    });
+    searchToggle?.addEventListener(
+      'click',
+      openTopSearch
+    );
 
-    mobileSearchTrigger?.addEventListener('click', () => {
-      openTopSearch();
-    });
+    mobileSearchTrigger?.addEventListener(
+      'click',
+      openTopSearch
+    );
 
-    searchCloseBtn?.addEventListener('click', () => {
-      const isCompact =
-        (global.innerWidth || 0) < 600;
+    searchCloseBtn?.addEventListener(
+      'click',
+      () => {
+        const isCompact =
+          (global.innerWidth || 0) < 600;
 
-      if (isCompact) {
-        closeTopSearch(true);
-      } else {
-        if (searchInput) {
+        if (isCompact) {
+          closeTopSearch(true);
+        } else if (searchInput) {
           searchInput.value = '';
+
           renderFeeds('');
+
           syncQueryState();
+
           searchInput.focus();
         }
       }
-    });
+    );
 
-    document.addEventListener('pointerdown', (event) => {
-      if (
-        !topNav ||
-        !topNav.classList.contains('is-search-active')
-      ) {
-        return;
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (
+          !topNav ||
+          !topNav.classList.contains(
+            'is-search-active'
+          )
+        ) {
+          return;
+        }
+
+        if ((global.innerWidth || 0) >= 600) {
+          return;
+        }
+
+        if (
+          !topNav.contains(event.target) &&
+          !searchInput?.value.trim()
+        ) {
+          closeTopSearch(false);
+        }
       }
-
-      if ((global.innerWidth || 0) >= 600) return;
-
-      if (
-        !topNav.contains(event.target) &&
-        !searchInput?.value.trim()
-      ) {
-        closeTopSearch(false);
-      }
-    });
+    );
 
     syncQueryState();
+  }
 
-    // Feed videos.
+  // --------------------------------------------------
+  // FIREBASE DATA LISTENERS
+  // --------------------------------------------------
+
+  function initializeFeedListeners() {
+    // Videos
     global.db.ref('feed/videos').on(
       'value',
       (snapshot) => {
@@ -701,36 +890,75 @@
           snapshot.val() || {};
 
         console.log(
-          'Відео:',
-          Object.keys(global.VVState.allVideosMap).length
+          '[HomeView] Videos:',
+          Object.keys(
+            global.VVState.allVideosMap
+          ).length
+        );
+
+        const searchInput = document.getElementById(
+          'search-input'
         );
 
         renderFeeds(searchInput?.value || '');
       },
       (error) => {
         console.error(
-          'Помилка завантаження:',
+          '[HomeView] Feed loading error:',
           error
         );
       }
     );
 
-    // Public users.
+    // Public users
     global.db.ref('publicUsers').on(
       'value',
       (snapshot) => {
         global.VVState.allPublicUsersMap =
           snapshot.val() || {};
 
+        const searchInput = document.getElementById(
+          'search-input'
+        );
+
         renderFeeds(searchInput?.value || '');
 
         global.VVViews.renderPhotosFeed?.();
+
         global.VVViews.renderStoriesStrip?.();
 
-        global.VVBus?.emit('profiles:updated', {});
+        global.VVBus?.emit(
+          'profiles:updated',
+          {}
+        );
       },
-      () => {}
+      (error) => {
+        console.error(
+          '[HomeView] Public users loading error:',
+          error
+        );
+      }
     );
+  }
+
+  // --------------------------------------------------
+  // INITIALIZATION
+  // --------------------------------------------------
+
+  function initHomeView() {
+    if (!global.db) {
+      console.error(
+        '[HomeView] Firebase Database недоступна'
+      );
+
+      return;
+    }
+
+    initializeSupportAuthObserver();
+
+    initializeSearch();
+
+    initializeFeedListeners();
   }
 
   // --------------------------------------------------
@@ -740,6 +968,7 @@
   global.VVViews = global.VVViews || {};
 
   global.VVViews.initHomeView = initHomeView;
+
   global.VVViews.renderFeeds = renderFeeds;
 
 })(window);

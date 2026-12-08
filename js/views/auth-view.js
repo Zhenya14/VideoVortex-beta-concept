@@ -447,8 +447,11 @@
           // Best-effort email send via Firebase callable function (if deployed).
           try {
             if (global.firebase?.functions) {
-              const fn = global.firebase.app().functions('us-central1').httpsCallable('sendParentalApprovalEmail');
-              await fn(approvalPayload);
+              const fn = global.firebase.app()
+  .functions('us-central1')
+  .httpsCallable('sendParentalApprovalEmail');
+
+await fn({ uid });
             } else {
               // fallback: trigger HTTPS endpoint if available
               await fetch("https://us-central1-videovortex-235cd.cloudfunctions.net/sendParentalApprovalEmail", {

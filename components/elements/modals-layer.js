@@ -302,65 +302,159 @@
     );
   };
   
-  global.VVElements.createSupportAuthorModal = function () {
-    return el(
+  
+global.VVElements.createSupportAuthorModal = function () {
+  return el(
+    "div",
+    {
+      id: "support-author-modal",
+      className: "vv-modal-backdrop hidden"
+    },
+    el(
       "div",
       {
-        id: "support-author-modal",
-        className: "ios-modal",
-        style: { display: "none" }
+        className: "vv-modal-card",
+        style: { textAlign: "center" }
       },
+
+      // Заголовок
       el(
         "div",
-        { className: "ios-modal-window" },
+        {
+          style: {
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "8px",
+            fontSize: "19px",
+            fontWeight: "700",
+            marginBottom: "12px"
+          }
+        },
+        el("i", {
+          className: "material-symbols",
+          style: { color: "var(--accent-primary)" },
+          text: "favorite"
+        }),
+        el("span", {
+          "data-i18n": "support-question",
+          text: "Вам зараз потрібна підтримка?"
+        })
+      ),
 
-        el(
-          "div",
-          { className: "ios-modal-header" },
-          el("span", {
-            "data-i18n": "support-question",
-            text: "💙 Вам зараз потрібна підтримка?"
-          })
-        ),
+      // Основний текст
+      el("p", {
+        id: "support-information",
+        style: {
+          color: "var(--text-secondary)",
+          fontSize: "14px",
+          lineHeight: "1.6",
+          margin: "0 0 20px"
+        },
+        "data-i18n": "support-information",
+        text:
+          "Якщо ви переживаєте складний момент, пам'ятайте: вам не обов'язково проходити через це наодинці. Спробуйте поговорити з людиною, якій довіряєте, або звернутися по професійну допомогу."
+      }),
 
-        el(
-          "div",
-          { className: "ios-modal-body" },
-          el("p", {
-            id: "support-information",
-            "data-i18n": "support-information",
-            text: "Схоже, вам може бути непросто. Пам'ятайте: вам не обов'язково проходити через це наодинці.\n\nЯкщо ви переживаєте складний момент, спробуйте поговорити з людиною, якій довіряєте, або звернутися по професійну допомогу."
-          })
-        ),
+      // Кнопки
+      el(
+        "div",
+        {
+          style: {
+            display: "flex",
+            flexDirection: "column",
+            gap: "10px"
+          }
+        },
 
-        el(
-          "div",
-          { className: "ios-modal-footer" },
-
-          el("button", {
-            type: "button",
-            className: "need-support",
-            "data-i18n": "needSupport",
-            text: "Мені потрібна допомога",
-            onClick: () => {
-              if (typeof global.needSupport === "function") {
-                global.needSupport();
-              }
+        el("button", {
+          type: "button",
+          id: "support-need-help-btn",
+          className: "btn btn-primary need-support",
+          style: { width: "100%" },
+          "data-i18n": "needSupport",
+          text: "Мені потрібна допомога",
+          onClick: () => {
+            if (typeof global.needSupport === "function") {
+              global.needSupport();
             }
-          }),
+          }
+        }),
 
-          el("button", {
-            type: "button",
-            className: "i-am-fine",
-            "data-i18n": "IAmFine",
-            text: "Я в порядку",
-            onClick: () => {
-              global.closeSupportModal?.();
+        el("button", {
+          type: "button",
+          id: "support-im-fine-btn",
+          className: "btn i-am-fine",
+          style: { width: "100%" },
+          "data-i18n": "IAmFine",
+          text: "Я в порядку",
+          onClick: () => {
+            if (
+              typeof global.closeSupportModal === "function"
+            ) {
+              global.closeSupportModal();
             }
-          })
-        )
+          }
+        })
       )
-    );
-  };
+    )
+  );
+};
+
+  global.VVElements.createSupportResourcesModal = function () {
+  return el(
+    "div",
+    {
+      id: "support-resources-modal",
+      className: "vv-modal-backdrop hidden"
+    },
+    el(
+      "div",
+      {
+        className: "vv-modal-card",
+        style: { textAlign: "center" }
+      },
+      el("h2", {
+        text: "Ресурси підтримки"
+      }),
+      el("p", {
+        text: "Ти можеш звернутися по допомогу. Не обов'язково залишатися з проблемою наодинці."
+      }),
+
+      el("a", {
+        href: "tel:116111",
+        className: "btn btn-primary",
+        style: { display: "block", width: "100%", marginBottom: "10px" },
+        text: "116 111 — допомога дітям та молоді"
+      }),
+
+      el("a", {
+        href: "tel:1547",
+        className: "btn btn-primary",
+        style: { display: "block", width: "100%", marginBottom: "10px" },
+        text: "1547 — урядова гаряча лінія"
+      }),
+
+      el("a", {
+        href: "tel:112",
+        className: "btn btn-primary",
+        style: { display: "block", width: "100%", marginBottom: "10px" },
+        text: "112 — екстрена допомога"
+      }),
+
+      el("p", {
+        text: "Якщо тобі зараз небезпечно, звернися до екстреної служби або до дорослого, якому довіряєш."
+      }),
+
+      el("button", {
+        type: "button",
+        className: "btn btn-secondary",
+        style: { width: "100%" },
+        text: "Закрити",
+        onClick: () => global.closeSupportResourcesModal()
+      })
+    )
+  );
+};
 
 })(window);
