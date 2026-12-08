@@ -200,9 +200,12 @@
                 text: "Дата народження"
               }),
               el("input", {
-                type: "date",
+                type: "text",
                 id: "signup-birthdate",
-                required: true
+                required: true,
+                placeholder: "00.00.0000",
+                inputmode: "numeric",
+                maxlength: "10"
               })
             ),
             el(

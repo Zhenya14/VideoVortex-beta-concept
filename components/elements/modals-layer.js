@@ -301,4 +301,66 @@
       )
     );
   };
+  
+  global.VVElements.createSupportAuthorModal = function () {
+    return el(
+      "div",
+      {
+        id: "support-author-modal",
+        className: "ios-modal",
+        style: { display: "none" }
+      },
+      el(
+        "div",
+        { className: "ios-modal-window" },
+
+        el(
+          "div",
+          { className: "ios-modal-header" },
+          el("span", {
+            "data-i18n": "support-question",
+            text: "💙 Вам зараз потрібна підтримка?"
+          })
+        ),
+
+        el(
+          "div",
+          { className: "ios-modal-body" },
+          el("p", {
+            id: "support-information",
+            "data-i18n": "support-information",
+            text: "Схоже, вам може бути непросто. Пам'ятайте: вам не обов'язково проходити через це наодинці.\n\nЯкщо ви переживаєте складний момент, спробуйте поговорити з людиною, якій довіряєте, або звернутися по професійну допомогу."
+          })
+        ),
+
+        el(
+          "div",
+          { className: "ios-modal-footer" },
+
+          el("button", {
+            type: "button",
+            className: "need-support",
+            "data-i18n": "needSupport",
+            text: "Мені потрібна допомога",
+            onClick: () => {
+              if (typeof global.needSupport === "function") {
+                global.needSupport();
+              }
+            }
+          }),
+
+          el("button", {
+            type: "button",
+            className: "i-am-fine",
+            "data-i18n": "IAmFine",
+            text: "Я в порядку",
+            onClick: () => {
+              global.closeSupportModal?.();
+            }
+          })
+        )
+      )
+    );
+  };
+
 })(window);

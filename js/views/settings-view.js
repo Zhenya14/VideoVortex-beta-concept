@@ -6,6 +6,13 @@
   let activeBlockedRef = null;
   let activeBlockedHandler = null;
 
+  function formatBirthdateForDisplay(value) {
+    const s = String(value || "").trim();
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) return `${iso[3]}.${iso[2]}.${iso[1]}`;
+    return s;
+  }
+
   function applySettingsAvatarPreview(overrideColor, forceClearPhoto = false) {
     const headerAvatarEl = document.getElementById("settings-header-avatar");
     if (!headerAvatarEl) return;
@@ -274,7 +281,12 @@
 
     if (inputName) inputName.value = currentUserData.name || "";
     if (inputSuper) inputSuper.value = currentUserData.supername || "";
-    if (inputBirth) inputBirth.value = currentUserData.birthdate || "";
+    if (inputBirth) {
+      inputBirth.value = formatBirthdateForDisplay(currentUserData.birthdate || "");
+      const hasBirthdate = Boolean(currentUserData.birthdate);
+      inputBirth.disabled = hasBirthdate;
+      inputBirth.title = hasBirthdate ? "Дата народження не змінюється після реєстрації" : "Вкажіть дату народження один раз (00.00.0000)";
+    }
     if (inputPrivate) inputPrivate.checked = Boolean(currentUserData.privateProfile);
     if (inputAnonymous) inputAnonymous.checked = Boolean(currentUserData.anonymous);
     if (inputSecondName) inputSecondName.value = currentUserData.channels?.second?.name || "";
@@ -359,10 +371,39 @@
     const autoplayCheck = document.getElementById("pref-autoplay-check");
     const reducedMotionCheck = document.getElementById("pref-reduced-motion");
     const liquidGlassCheck = document.getElementById("pref-liquid-glass-check");
-    const openRulesBtn = document.getElementById("open-rules-again-btn");
     const navRange = document.getElementById("pref-nav-height-range");
     const navValueEl = document.getElementById("pref-nav-height-value");
     const navResetBtn = document.getElementById("pref-nav-height-reset");
+
+    
+const openRulesBtn = document.getElementById("open-rules-again-btn");
+const openPrivacyBtn = document.getElementById("open-privacy-policy-btn");
+const supportProjectBtn = document.getElementById("support-project-btn");
+
+const openExternalPage = (url) => {
+  global.open(url, "_blank", "noopener,noreferrer");
+};
+
+// Правила спільноти
+openRulesBtn?.addEventListener("click", () => {
+  openExternalPage(
+    "https://app.notion.com/p/VideoVortex-283beb289348809183e8e8d185b3c469?source=copy_link"
+  );
+});
+
+// Політика конфіденційності
+openPrivacyBtn?.addEventListener("click", () => {
+  openExternalPage(
+    "https://app.notion.com/p/Privacy-Policy-VideoVortex-40cbeb28934880f5a922ef34e220f2a6?source=copy_link"
+  );
+});
+
+// Підтримати проєкт
+supportProjectBtn?.addEventListener("click", () => {
+  openExternalPage(
+    "https://www.privat24.ua/send/klpqa"
+  );
+});
 
     const DEFAULT_NAV_HEIGHT = 52;
     const clampNavHeight = (raw) => {
@@ -472,6 +513,15 @@
   }
 
   function initSettingsView() {
+    const settingsBirth = document.getElementById("settings-birthdate");
+    settingsBirth?.addEventListener("input", (e) => {
+      const el = e.target;
+      const digits = (el.value || "").replace(/\D/g, "").slice(0, 8);
+      let out = digits.slice(0, 2);
+      if (digits.length > 2) out += "." + digits.slice(2, 4);
+      if (digits.length > 4) out += "." + digits.slice(4, 8);
+      el.value = out;
+    });
     initSettingsPickers();
     initSettingsSidebarTabs();
     initLocalPreferences();
@@ -566,8 +616,14 @@
           userUpdates.supername = supername;
           publicUpdates.supername = supername;
         }
-        if (birthdate !== (currentUserData.birthdate || "") && birthdate) {
+        // Дата народження не змінюється після реєстрації (дозволяємо лише одноразове заповнення, якщо поле порожнє).
+        const normalizedStoredBirth = formatBirthdateForDisplay(currentUserData.birthdate || "");
+        if (!currentUserData.birthdate && birthdate) {
           userUpdates.birthdate = birthdate;
+          currentUserData.birthdate = birthdate;
+        } else if (birthdate !== normalizedStoredBirth && birthdate !== (currentUserData.birthdate || "")) {
+          const inputBirth = document.getElementById("settings-birthdate");
+          if (inputBirth) inputBirth.value = normalizedStoredBirth;
         }
         if (privateProfile !== Boolean(currentUserData.privateProfile)) {
           userUpdates.privateProfile = privateProfile;

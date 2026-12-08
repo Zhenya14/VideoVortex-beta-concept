@@ -299,10 +299,26 @@
       }
     });
 
-    function getAgeFromBirthdate(value) {
+    function parseBirthdateValue(value) {
       if (!value) return null;
-      const birth = new Date(value);
-      if (Number.isNaN(birth.getTime())) return null;
+      const s = String(value).trim();
+      let birth = null;
+      const m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+      if (m) {
+        birth = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+      } else if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        birth = new Date(s + "T00:00:00");
+      } else {
+        const d = new Date(s);
+        if (!Number.isNaN(d.getTime())) birth = d;
+      }
+      if (!birth || Number.isNaN(birth.getTime())) return null;
+      return birth;
+    }
+
+    function getAgeFromBirthdate(value) {
+      const birth = parseBirthdateValue(value);
+      if (!birth) return null;
       const today = new Date();
       let age = today.getFullYear() - birth.getFullYear();
       const m = today.getMonth() - birth.getMonth();
@@ -325,8 +341,17 @@
       }
     }
 
-    document.getElementById("signup-birthdate")?.addEventListener("change", syncParentalConsentUI);
-    document.getElementById("signup-birthdate")?.addEventListener("input", syncParentalConsentUI);
+    function maskBirthdateInput(el) {
+      if (!el) return;
+      const digits = (el.value || "").replace(/\D/g, "").slice(0, 8);
+      let out = digits.slice(0, 2);
+      if (digits.length > 2) out += "." + digits.slice(2, 4);
+      if (digits.length > 4) out += "." + digits.slice(4, 8);
+      el.value = out;
+    }
+    const birthInput = document.getElementById("signup-birthdate");
+    birthInput?.addEventListener("input", (e) => { maskBirthdateInput(e.target); syncParentalConsentUI(); });
+    birthInput?.addEventListener("change", syncParentalConsentUI);
 
     document.getElementById("signup-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();

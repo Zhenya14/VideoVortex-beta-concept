@@ -735,7 +735,57 @@ const editBtn = isOwner
   : null;
 
 
+const supportAuthorBtn =
+  isAuthorized && video.authorUid && currentUser?.uid !== video.authorUid
+    ? el(
+        "button",
+        {
+          type: "button",
+          className: "action-chip",
+          onClick: async (event) => {
+            const button = event.currentTarget;
 
+            if (button.disabled) return;
+
+            button.disabled = true;
+
+            try {
+              if (!global.VVState?.isAuthorized?.()) {
+                global.VV.showToast("Увійдіть в акаунт", "error");
+                return;
+              }
+
+              await global.db
+                .ref(`supportRequests/${video.authorUid}`)
+                .push({
+                  status: "pending",
+                  senderUid: currentUser.uid,
+                  videoAuthorUid: video.authorUid,
+                  videoKey,
+                  timestamp: global.firebase.database.ServerValue.TIMESTAMP
+                });
+
+              global.VV.showToast(
+                "💙 Запит підтримки надіслано автору",
+                "success"
+              );
+            } catch (error) {
+              console.error("[VideoView] Support request error:", error);
+
+              global.VV.showToast(
+                "Не вдалося надіслати запит підтримки",
+                "error"
+              );
+            } finally {
+              button.disabled = false;
+            }
+          }
+        },
+        icon("volunteer_activism"),
+        el("span", { text: "Підтримати автора" })
+      )
+    : null;
+    
     const deleteBtn = isOwner
       ? el(
           "button",
@@ -993,6 +1043,7 @@ const editBtn = isOwner
               repostBtn,
               shareBtn,
               ttsBtn,
+              supportAuthorBtn,
               editBtn,
               deleteBtn
             )
