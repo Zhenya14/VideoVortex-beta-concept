@@ -367,150 +367,340 @@
     activateTab("general");
   }
 
-  function initLocalPreferences() {
-    const autoplayCheck = document.getElementById("pref-autoplay-check");
-    const reducedMotionCheck = document.getElementById("pref-reduced-motion");
-    const liquidGlassCheck = document.getElementById("pref-liquid-glass-check");
-    const navRange = document.getElementById("pref-nav-height-range");
-    const navValueEl = document.getElementById("pref-nav-height-value");
-    const navResetBtn = document.getElementById("pref-nav-height-reset");
+  
+function initLocalPreferences() {
+  const autoplayCheck = document.getElementById("pref-autoplay-check");
+  const reducedMotionCheck = document.getElementById("pref-reduced-motion");
+  const liquidGlassCheck = document.getElementById("pref-liquid-glass-check");
 
-    
-const openRulesBtn = document.getElementById("open-rules-again-btn");
-const openPrivacyBtn = document.getElementById("open-privacy-policy-btn");
-const supportProjectBtn = document.getElementById("support-project-btn");
+  const navRange = document.getElementById("pref-nav-height-range");
+  const navValueEl = document.getElementById("pref-nav-height-value");
+  const navResetBtn = document.getElementById("pref-nav-height-reset");
 
-const openExternalPage = (url) => {
-  global.open(url, "_blank", "noopener,noreferrer");
-};
+  const openRulesBtn = document.getElementById("open-rules-again-btn");
+  const openPrivacyBtn = document.getElementById("open-privacy-policy-btn");
+  const supportProjectBtn = document.getElementById("support-project-btn");
 
-// Правила спільноти
-openRulesBtn?.addEventListener("click", () => {
-  openExternalPage(
-    "https://app.notion.com/p/VideoVortex-283beb289348809183e8e8d185b3c469?source=copy_link"
-  );
-});
+  const root = document.body;
 
-// Політика конфіденційності
-openPrivacyBtn?.addEventListener("click", () => {
-  openExternalPage(
-    "https://app.notion.com/p/Privacy-Policy-VideoVortex-40cbeb28934880f5a922ef34e220f2a6?source=copy_link"
-  );
-});
+  // ==========================================
+  // ЗОВНІШНІ ПОСИЛАННЯ
+  // ==========================================
 
-// Підтримати проєкт
-supportProjectBtn?.addEventListener("click", () => {
-  openExternalPage(
-    "https://www.privat24.ua/send/klpqa"
-  );
-});
+  const openExternalPage = (url) => {
+    global.open(url, "_blank", "noopener,noreferrer");
+  };
 
-    const DEFAULT_NAV_HEIGHT = 52;
-    const clampNavHeight = (raw) => {
-      const n = Number(raw);
-      if (isNaN(n)) return DEFAULT_NAV_HEIGHT;
-      return Math.min(68, Math.max(42, Math.round(n / 2) * 2));
-    };
+  // Правила спільноти
+  openRulesBtn?.addEventListener("click", () => {
+    openExternalPage(
+      "https://app.notion.com/p/VideoVortex-283beb289348809183e8e8d185b3c469?source=copy_link"
+    );
+  });
 
-    let navGeoRaf = 0;
-    const applyNavHeight = (rawVal, persist = true) => {
-      const val = clampNavHeight(rawVal);
-      document.documentElement.style.setProperty("--nav-height", `${val}px`);
-      if (navRange) navRange.value = String(val);
-      if (navValueEl) navValueEl.textContent = `${val} px`;
-      if (navResetBtn) navResetBtn.disabled = val === DEFAULT_NAV_HEIGHT;
-      if (persist) localStorage.setItem("vv_nav_height", String(val));
-      if (navGeoRaf) global.cancelAnimationFrame(navGeoRaf);
-      navGeoRaf = global.requestAnimationFrame(() => {
-        navGeoRaf = 0;
-        global.VVUI?.recomputeTopBarGeometry?.(true);
-      });
-    };
+  // Політика конфіденційності
+  openPrivacyBtn?.addEventListener("click", () => {
+    openExternalPage(
+      "https://app.notion.com/p/Privacy-Policy-VideoVortex-40cbeb28934880f5a922ef34e220f2a6?source=copy_link"
+    );
+  });
 
-    const initialNavHeight = clampNavHeight(localStorage.getItem("vv_nav_height") || DEFAULT_NAV_HEIGHT);
-    applyNavHeight(initialNavHeight, false);
+  // Підтримати проєкт
+  supportProjectBtn?.addEventListener("click", () => {
+    openExternalPage(
+      "https://www.privat24.ua/send/klpqa"
+    );
+  });
 
-    navRange?.addEventListener("input", () => {
-      applyNavHeight(navRange.value, true);
+  // ==========================================
+  // ВИСОТА НАВІГАЦІЇ
+  // ==========================================
+
+  const DEFAULT_NAV_HEIGHT = 52;
+
+  const clampNavHeight = (raw) => {
+    const n = Number(raw);
+
+    if (isNaN(n)) return DEFAULT_NAV_HEIGHT;
+
+    return Math.min(
+      68,
+      Math.max(42, Math.round(n / 2) * 2)
+    );
+  };
+
+  let navGeoRaf = 0;
+
+  const applyNavHeight = (rawVal, persist = true) => {
+    const val = clampNavHeight(rawVal);
+
+    document.documentElement.style.setProperty(
+      "--nav-height",
+      `${val}px`
+    );
+
+    if (navRange) {
+      navRange.value = String(val);
+    }
+
+    if (navValueEl) {
+      navValueEl.textContent = `${val} px`;
+    }
+
+    if (navResetBtn) {
+      navResetBtn.disabled = val === DEFAULT_NAV_HEIGHT;
+    }
+
+    if (persist) {
+      localStorage.setItem("vv_nav_height", String(val));
+    }
+
+    if (navGeoRaf) {
+      global.cancelAnimationFrame(navGeoRaf);
+    }
+
+    navGeoRaf = global.requestAnimationFrame(() => {
+      navGeoRaf = 0;
+      global.VVUI?.recomputeTopBarGeometry?.(true);
     });
+  };
 
-    navRange?.addEventListener("change", () => {
-      applyNavHeight(navRange.value, true);
+  const initialNavHeight = clampNavHeight(
+    localStorage.getItem("vv_nav_height") || DEFAULT_NAV_HEIGHT
+  );
+
+  applyNavHeight(initialNavHeight, false);
+
+  navRange?.addEventListener("input", () => {
+    applyNavHeight(navRange.value, true);
+  });
+
+  navRange?.addEventListener("change", () => {
+    applyNavHeight(navRange.value, true);
+  });
+
+  navResetBtn?.addEventListener("click", () => {
+    applyNavHeight(DEFAULT_NAV_HEIGHT, true);
+  });
+
+  // ==========================================
+  // АВТОВІДТВОРЕННЯ
+  // ==========================================
+
+  const autoplayVal =
+    localStorage.getItem("vv_autoplay") !== "false";
+
+  if (autoplayCheck) {
+    autoplayCheck.checked = autoplayVal;
+
+    autoplayCheck.addEventListener("change", () => {
+      localStorage.setItem(
+        "vv_autoplay",
+        String(autoplayCheck.checked)
+      );
+
+      global.VVBus?.emit("prefs:updated");
     });
+  }
 
-    navResetBtn?.addEventListener("click", () => {
-      applyNavHeight(DEFAULT_NAV_HEIGHT, true);
+  // ==========================================
+  // REDUCED MOTION
+  // ==========================================
+
+  const storedReduced =
+    localStorage.getItem("vv_reduced_motion");
+
+  const systemReducedQuery =
+    global.matchMedia?.("(prefers-reduced-motion: reduce)");
+
+  const initialReduced =
+    storedReduced !== null
+      ? storedReduced === "true"
+      : Boolean(systemReducedQuery?.matches);
+
+  root.classList.toggle(
+    "reduced-motion",
+    initialReduced
+  );
+
+  if (reducedMotionCheck) {
+    reducedMotionCheck.checked = initialReduced;
+
+    reducedMotionCheck.addEventListener("change", () => {
+      const enabled = reducedMotionCheck.checked;
+
+      localStorage.setItem(
+        "vv_reduced_motion",
+        String(enabled)
+      );
+
+      root.classList.toggle(
+        "reduced-motion",
+        enabled
+      );
+
+      global.VVBus?.emit("prefs:updated");
     });
+  }
 
-    const autoplayVal = localStorage.getItem("vv_autoplay") !== "false";
-    const liquidGlassVal = localStorage.getItem("vv_liquid-glass") !== "false";
-    const storedReduced = localStorage.getItem("vv_reduced_motion");
-    const systemReducedQuery = global.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const initialReduced =
-      storedReduced !== null ? storedReduced === "true" : Boolean(systemReducedQuery?.matches);
+  // Системна зміна налаштування анімації
+  systemReducedQuery?.addEventListener?.("change", (e) => {
+    if (localStorage.getItem("vv_reduced_motion") === null) {
+      root.classList.toggle(
+        "reduced-motion",
+        e.matches
+      );
 
-    document.body.classList.toggle("reduced-motion", initialReduced);
+      if (reducedMotionCheck) {
+        reducedMotionCheck.checked = e.matches;
+      }
 
+      global.VVBus?.emit("prefs:updated");
+    }
+  });
+
+  // ==========================================
+  // LIQUID GLASS: ПЕРЕВІРКА ПРИСТРОЮ
+  // ==========================================
+
+  const memory = navigator.deviceMemory;
+
+  // Мінімум 4 ГБ RAM
+  const enoughRAM =
+    typeof memory === "number" && memory >= 4;
+
+  // Підтримка backdrop-filter
+  const supportsBlur =
+    typeof CSS !== "undefined" &&
+    (
+      CSS.supports("backdrop-filter", "blur(10px)") ||
+      CSS.supports("-webkit-backdrop-filter", "blur(10px)")
+    );
+
+  // Загальна доступність ефекту
+  const liquidGlassSupported =
+    enoughRAM && supportsBlur;
+
+  // Налаштування користувача
+  const liquidGlassPreference =
+    localStorage.getItem("vv_liquid-glass") !== "false";
+
+  // Остаточний стан
+  const liquidGlassEnabled =
+    liquidGlassSupported && liquidGlassPreference;
+
+  // Застосування Liquid Glass
+  root.classList.toggle(
+    "no-liquid-glass",
+    !liquidGlassEnabled
+  );
+
+  // ==========================================
+  // LIQUID GLASS: ПЕРЕМИКАЧ
+  // ==========================================
+
+  if (liquidGlassCheck) {
+    liquidGlassCheck.checked = liquidGlassEnabled;
+
+    // Якщо пристрій не відповідає вимогам,
+    // перемикач стає недоступним.
+    if (!liquidGlassSupported && liquidGlassCheck) {
+  liquidGlassCheck.disabled = true;
+
+  liquidGlassCheck
+    .closest(".switch-row")
+    ?.style.setProperty("display", "none");
+}
+    liquidGlassCheck.title = !enoughRAM
+      ? "Liquid Glass потребує щонайменше 4 ГБ RAM"
+      : !supportsBlur
+        ? "Ваш браузер не підтримує backdrop-filter"
+        : "";
+
+    liquidGlassCheck.addEventListener("change", () => {
+      const enabled =
+        liquidGlassSupported && liquidGlassCheck.checked;
+
+      liquidGlassCheck.checked = enabled;
+
+      localStorage.setItem(
+        "vv_liquid-glass",
+        String(enabled)
+      );
+
+      root.classList.toggle(
+        "no-liquid-glass",
+        !enabled
+      );
+
+      global.VVBus?.emit("prefs:updated");
+    });
+  }
+
+  // Діагностика Liquid Glass
+  console.table({
+    RAM: memory ?? "невідомо",
+    enoughRAM,
+    supportsBlur,
+    liquidGlassSupported,
+    liquidGlassPreference,
+    liquidGlassEnabled
+  });
+
+  // ==========================================
+  // СИНХРОНІЗАЦІЯ НАЛАШТУВАНЬ
+  // ==========================================
+
+  global.VVBus?.on("prefs:updated", () => {
     if (autoplayCheck) {
-      autoplayCheck.checked = autoplayVal;
-      autoplayCheck.addEventListener("change", () => {
-        localStorage.setItem("vv_autoplay", String(autoplayCheck.checked));
-        global.VVBus?.emit("prefs:updated");
-      });
+      autoplayCheck.checked =
+        localStorage.getItem("vv_autoplay") !== "false";
+    }
+
+    if (liquidGlassCheck) {
+      const enabled =
+        liquidGlassSupported &&
+        localStorage.getItem("vv_liquid-glass") !== "false";
+
+      liquidGlassCheck.checked = enabled;
+
+      root.classList.toggle(
+        "no-liquid-glass",
+        !enabled
+      );
     }
 
     if (reducedMotionCheck) {
-      reducedMotionCheck.checked = initialReduced;
-      reducedMotionCheck.addEventListener("change", () => {
-        localStorage.setItem("vv_reduced_motion", String(reducedMotionCheck.checked));
-        document.body.classList.toggle("reduced-motion", reducedMotionCheck.checked);
-        global.VVBus?.emit("prefs:updated");
-      });
+      reducedMotionCheck.checked =
+        root.classList.contains("reduced-motion");
     }
-     if (liquidGlassCheck) {
-    liquidGlassCheck.checked = liquidGlassVal;
+  });
 
-    document.body.classList.toggle(
-        "no-liquid-glass",
-        !liquidGlassVal
-    );
+  // ==========================================
+  // ВІДКРИТТЯ ПРАВИЛ
+  // ==========================================
 
-    liquidGlassCheck.addEventListener("change", () => {
-        const enabled = liquidGlassCheck.checked;
+  openRulesBtn?.addEventListener("click", () => {
+    document
+      .getElementById("rules-modal")
+      ?.classList.remove("hidden");
+  });
 
-        localStorage.setItem("vv_liquid-glass", String(enabled));
+  // ==========================================
+  // ПРОФІЛЬ У НАЛАШТУВАННЯХ
+  // ==========================================
 
-        document.body.classList.toggle(
-            "no-liquid-glass",
-            !enabled
-        );
+  document
+    .getElementById("settings-header-profile-btn")
+    ?.addEventListener("click", () => {
+      const uid = global.VVState?.currentUser?.uid;
 
-        global.VVBus?.emit("prefs:updated");
-    });
-}
-    systemReducedQuery?.addEventListener?.("change", (e) => {
-      if (localStorage.getItem("vv_reduced_motion") === null) {
-        document.body.classList.toggle("reduced-motion", e.matches);
-        if (reducedMotionCheck) reducedMotionCheck.checked = e.matches;
-        global.VVBus?.emit("prefs:updated");
+      if (uid) {
+        global.VVViews.openProfile(uid);
       }
     });
+}
 
-    global.VVBus?.on("prefs:updated", () => {
-      if (autoplayCheck) autoplayCheck.checked = localStorage.getItem("vv_autoplay") !== "false";
-      if (liquidGlassCheck) liquidGlassCheck.checked = localStorage.getItem("vv_liquid-glass") !== "false";
-      if (reducedMotionCheck) reducedMotionCheck.checked = document.body.classList.contains("reduced-motion");
-    });
-
-    openRulesBtn?.addEventListener("click", () => {
-      document.getElementById("rules-modal")?.classList.remove("hidden");
-    });
-
-    document.getElementById("settings-header-profile-btn")?.addEventListener("click", () => {
-      const uid = global.VVState?.currentUser?.uid;
-      if (uid) global.VVViews.openProfile(uid);
-    });
-  }
 
   function initSettingsView() {
     const settingsBirth = document.getElementById("settings-birthdate");
