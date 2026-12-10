@@ -544,27 +544,28 @@
      ========================================== */
 
   function styleButtons(theme) {
-    const colors = BUTTON_COLORS[theme];
+  const colors = BUTTON_COLORS[theme];
 
-    if (!colors) return;
+  if (!colors) return;
 
-    const [background, color] = colors;
+  const [background, color] = colors;
 
-    document.querySelectorAll("button, .btn").forEach((button) => {
-      if (button.dataset.seasonalColorsSaved !== "true") {
-        button.dataset.seasonalOriginalBg =
-          button.style.backgroundColor;
+  document.querySelectorAll("button, .btn").forEach((button) => {
+    if (button.dataset.seasonalColorsSaved !== "true") {
+      button.dataset.seasonalOriginalBg = button.style.background;
+      button.dataset.seasonalOriginalColor = button.style.color;
 
-        button.dataset.seasonalOriginalColor =
-          button.style.color;
+      button.dataset.seasonalColorsSaved = "true";
+    }
 
-        button.dataset.seasonalColorsSaved = "true";
-      }
+    button.style.setProperty(
+      "--glass-bg-strong",
+      `linear-gradient(135deg, ${background}cc, ${background}99)`
+    );
 
-      button.style.backgroundColor = background;
-      button.style.color = color;
-    });
-  }
+    button.style.color = color;
+  });
+}
 
   function resetButtonColors() {
     document.querySelectorAll("button, .btn").forEach((button) => {
