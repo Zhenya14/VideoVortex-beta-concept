@@ -25,7 +25,6 @@
             id: "nav-dynamic-wrap",
             "aria-live": "polite"
           },
-          icon("arrow_upward"),
           el("span", { className: "nav-dynamic-avatar hidden", id: "nav-dynamic-avatar" }),
           el("span", { className: "nav-dynamic-title", id: "nav-dynamic-title" })
         )
@@ -312,7 +311,6 @@
         className: "go-top-btn",
         "aria-label": "Вгору"
       },
-      icon("arrow_upward")
     );
   };
 

@@ -989,8 +989,7 @@ const supportAuthorBtn =
               className: "btn",
               onClick: () => global.VVRouter.navigate("home")
             },
-            icon("arrow_back"),
-            el("span", { dataset: { i18n: "back-to-feed" }, text: global.t?.("back-to-feed") || "Назад до стрічки" })
+            icon("arrow_back_ios"),
           )
         ),
         playerStage,

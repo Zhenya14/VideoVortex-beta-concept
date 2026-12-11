@@ -556,8 +556,8 @@
           el(
             "button",
             { type: "button", className: "btn", onClick: () => global.VVRouter.navigate("home") },
-            icon("arrow_back"),
-            el("span", { dataset: { i18n: "back-to-feed" }, text: tr("back-to-feed", "Назад до стрічки") })
+            icon("arrow_back_ios"),
+            
           )
         ),
         el("div", { className: "profile-nt-layout" }, asideColumn, mainColumn)

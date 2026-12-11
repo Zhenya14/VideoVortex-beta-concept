@@ -65,7 +65,7 @@ nav.top-navbar.is-pinned {
 }
 
 .nav-dynamic-wrap {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -96,6 +96,16 @@ nav.top-navbar.is-pinned {
   100% { opacity: 1; transform: translateY(1px) scale(1); }
 }
 
+
+.nav-dynamic-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
 .nav-dynamic-wrap.hidden {
   display: none !important;
 }
@@ -110,6 +120,7 @@ nav.top-navbar.is-pinned {
   width: 24px;
   height: 24px;
   min-width: 24px;
+  flex-shrink: 0;
   border-radius: 50%;
   overflow: hidden;
   display: inline-flex;
@@ -135,6 +146,9 @@ nav.top-navbar.is-pinned {
 
 .nav-dynamic-title {
   display: block;
+  flex: 1 1 0%;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -144,10 +158,18 @@ nav.top-navbar.is-pinned {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-dynamic-wrap { transition: none; }
-  .nav-brand.is-switching { animation: none !important; }
+  .nav-dynamic-wrap {
+    transition: none;
+  }
+
+  .nav-brand.is-switching {
+    animation: none !important;
+  }
+
   .nav-brand.is-restoring .nav-brand-logo,
-  .nav-brand.is-restoring > .nav-brand-text { animation: none !important; }
+  .nav-brand.is-restoring > .nav-brand-text {
+    animation: none !important;
+  }
 }
 
 .search-container {
@@ -755,8 +777,8 @@ button.search-close-btn:hover {
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border-strong);
-  width: 48px;
-  height: 48px;
+  width: 43px;
+  height: 43px;
   border-radius: 50%;
 }
 
@@ -863,11 +885,6 @@ button.search-close-btn:hover {
 
   .smart-menu span.menu-label {
     display: inline;
-  }
-
-  #plus-button {
-    width: 52px;
-    height: 52px;
   }
 }
 
@@ -989,4 +1006,108 @@ button.search-close-btn:hover {
     right: 24px;
     bottom: 24px;
   }
+  
+/* VideoVortex — Mobile Landscape Fix */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 959px) {
+
+  /* Верхня навігація */
+  nav.top-navbar {
+    min-height: 48px;
+    height: 48px;
+    padding: 3px 10px;
+    gap: 6px;
+  }
+
+  nav.top-navbar.is-pinned {
+    height: 48px;
+    min-height: 48px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  /* Назва профілю або відео */
+  .nav-brand {
+    min-width: 0;
+    max-width: 45%;
+    flex-shrink: 1;
+    overflow: hidden;
+  }
+
+  .nav-dynamic-wrap {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    flex: 1 1 auto;
+  }
+
+  .nav-dynamic-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Пошук */
+  .search-container {
+    height: 36px;
+  }
+
+  input[type="search"].search-input {
+    height: 34px;
+  }
+
+  /* Кнопки навігації */
+  .nav-actions {
+    flex-shrink: 0;
+    gap: 4px;
+  }
+
+  /* Нижня навігація */
+  .smart-menu {
+    bottom: max(6px, env(safe-area-inset-bottom));
+  }
+
+  #plus-button {
+    bottom: max(7px, env(safe-area-inset-bottom));
+  }
+
+  /* Спливаюче меню профілю */
+  .profile-popover {
+    top: 54px;
+    max-height: calc(100dvh - 64px);
+  }
+
+  .notifications-dropdown {
+    top: 54px;
+    max-height: calc(100dvh - 64px);
+  }
+
+  /* Кнопка прокручування вгору */
+  .go-top-btn {
+    bottom: 68px;
+  }
+}
+
+/* Зменшений рух */
+/* Dynamic Avatar — Landscape Fix */
+@media (orientation: landscape) and (max-height: 600px) {
+  .nav-dynamic-avatar {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+    max-width: 24px !important;
+    max-height: 24px !important;
+    flex: 0 0 24px;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+
+  .nav-dynamic-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
 }
