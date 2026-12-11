@@ -805,7 +805,7 @@ button.search-close-btn:hover {
   }
 
   .nav-brand span {
-    display: inline;
+    display: inline-flex;
   }
 
   nav.top-navbar.is-search-active .nav-brand,
