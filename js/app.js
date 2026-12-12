@@ -698,6 +698,7 @@
       global.auth.onAuthStateChanged((user) => {
         global.VVState.currentUser = user;
 
+        global.VVElements.updateNavigationAuth?.(!!user);
         const needsVerification = Boolean(user && user.email && !user.emailVerified);
         global.VVViews.setVerificationGate?.(needsVerification, user);
         if (needsVerification) {

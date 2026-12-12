@@ -467,26 +467,45 @@ supportProjectBtn?.addEventListener("click", () => {
         global.VVBus?.emit("prefs:updated");
       });
     }
-     if (liquidGlassCheck) {
+    const memory = navigator.deviceMemory;
+
+const supported =
+  typeof memory === "number" && memory >= 4;
+
+
+
+if (liquidGlassCheck) {
+  const row = liquidGlassCheck.closest(".switch-row");
+
+  if (!supported) {
+    row.style.display = "none";
+    liquidGlassCheck.disabled = true;
+    document.body.classList.add("no-liquid-glass");
+    localStorage.setItem("vv_liquid-glass", "false");
+  } else {
     liquidGlassCheck.checked = liquidGlassVal;
 
     document.body.classList.toggle(
-        "no-liquid-glass",
-        !liquidGlassVal
+      "no-liquid-glass",
+      !liquidGlassVal
     );
 
     liquidGlassCheck.addEventListener("change", () => {
-        const enabled = liquidGlassCheck.checked;
+      const enabled = liquidGlassCheck.checked;
 
-        localStorage.setItem("vv_liquid-glass", String(enabled));
+      localStorage.setItem(
+        "vv_liquid-glass",
+        String(enabled)
+      );
 
-        document.body.classList.toggle(
-            "no-liquid-glass",
-            !enabled
-        );
+      document.body.classList.toggle(
+        "no-liquid-glass",
+        !enabled
+      );
 
-        global.VVBus?.emit("prefs:updated");
+      global.VVBus?.emit("prefs:updated");
     });
+  }
 }
     systemReducedQuery?.addEventListener?.("change", (e) => {
       if (localStorage.getItem("vv_reduced_motion") === null) {

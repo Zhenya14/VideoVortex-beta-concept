@@ -311,7 +311,8 @@
         className: "go-top-btn",
         "aria-label": "Вгору"
       },
-    );
+      icon("arrow_upward"),
+    )
   };
 
   global.VVElements.createBottomDock = function () {
@@ -340,17 +341,45 @@
         ),
         el(
           "button",
-          { type: "button", className: "menu-btn", "data-nav": "library" },
-          icon("video_library"),
-          el("span", { className: "menu-label", "data-i18n": "you", text: "Ви" })
-        ),
-        el(
-          "button",
           { type: "button", className: "menu-btn", "data-nav": "settings" },
           icon("settings"),
           el("span", { className: "menu-label", "data-i18n": "settings", text: "Налаштування" })
+        ),
+        el(
+  "button",
+  {
+    type: "button",
+    className: "menu-btn",
+    id: "mobile-library-btn",
+    "data-nav": "library"
+  },
+  icon("account_circle"),
+  el("span", {
+    className: "menu-label",
+    "data-i18n": "you",
+    text: "Ви"
+  })
+),
+el(
+  "button",
+  {
+    type: "button",
+    id: "mobile-user-avatar",
+    className: "menu-btn mobile-user-avatar",
+    style: { display: "none" },
+    "data-nav": "library"
+  },
+  el("img", {
+    id: "mobile-user-avatar-image",
+    className: "mobile-avatar-img",
+  }),
+  el("span", {
+    className: "menu-label",
+    "data-i18n": "you",
+    text: "Ви"
+  })
+),
         )
-      )
     );
     frag.appendChild(
       el(
@@ -366,4 +395,21 @@
     );
     return frag;
   };
+  global.VVElements.updateNavigationAuth = function (isAuthenticated) {
+  const mobileAvatar = document.getElementById("mobile-user-avatar");
+  const mobileLibrary = document.getElementById("mobile-library-btn");
+  const desktopAvatar = document.getElementById("nav-profile-btn");
+
+  if (mobileAvatar) {
+    mobileAvatar.style.display = isAuthenticated ? "flex" : "none";
+  }
+
+  if (mobileLibrary) {
+    mobileLibrary.style.display = isAuthenticated ? "none" : "";
+  }
+
+  if (desktopAvatar) {
+    desktopAvatar.classList.toggle("hidden", !isAuthenticated);
+  }
+};
 })(window);

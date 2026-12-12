@@ -14,7 +14,7 @@
     profile: "spa-profile-view"
   };
 
-  const TAB_ORDER = ["home", "popular", "photos", "library", "settings"];
+  const TAB_ORDER = ["home", "popular", "photos", "settings", "library"];
   const TRANSITION_CLASSES = [
     "vv-view-initial",
     "vv-view-entering",
