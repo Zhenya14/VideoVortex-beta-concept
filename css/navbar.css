@@ -1,3 +1,4 @@
+
 nav.top-navbar {
   position: sticky;
   top: 8px;
@@ -28,7 +29,6 @@ nav.top-navbar.is-pinned {
   border-color: transparent transparent rgba(255, 255, 255, 0.09) transparent;
   padding-left: var(--vv-pinned-pad-l, 20px);
   padding-right: var(--vv-pinned-pad-r, 20px);
-
 }
 
 .nav-brand {
@@ -95,7 +95,6 @@ nav.top-navbar.is-pinned {
   60% { opacity: 1; }
   100% { opacity: 1; transform: translateY(1px) scale(1); }
 }
-
 
 .nav-dynamic-wrap {
   display: flex;
@@ -245,7 +244,6 @@ nav.top-navbar.is-search-active input[type="search"].search-input,
 input[type="search"].search-input:focus {
   background-color: rgba(255, 255, 255, 0.11);
   border-color: var(--accent-border);
-
 }
 
 button.search-toggle {
@@ -255,7 +253,6 @@ button.search-toggle {
   height: 30px;
   padding: 0;
   border: none;
-
   box-shadow: none;
   color: var(--text-secondary);
   border-radius: var(--radius-full);
@@ -331,6 +328,17 @@ button.search-close-btn:hover {
 #nav-user-avatar {
   width: var(--nav-control-size);
   height: var(--nav-control-size);
+}
+
+#mobile-user-avatar-image {
+  display: block;
+  width: 19px;
+  height: 19px;
+  min-width: 19px;
+  min-height: 19px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
 }
 
 .nav-pill-label {
@@ -637,8 +645,6 @@ button.search-close-btn:hover {
   background-color: var(--accent-soft);
 }
 
-
-
 .bottom-dock-wrap.is-scroll-hidden {
   transform: translate3d(-50%, calc(100% + 28px), 0);
   opacity: 0;
@@ -708,8 +714,6 @@ button.search-close-btn:hover {
   display: flex;
   align-items: center;
   gap: 4px;
-
-
 }
 
 .smart-menu.is-scroll-hidden,
@@ -718,11 +722,13 @@ button.search-close-btn:hover {
   opacity: 0;
   pointer-events: none;
 }
+
 #plus-button.is-scroll-hidden {
   transform: translate3d(-50%, calc(100% + 28px), 0);
   opacity: 0;
   pointer-events: none;
 }
+
 .smart-menu.is-entering,
 #plus-button.is-entering {
   animation: vv-dock-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -740,9 +746,12 @@ button.search-close-btn:hover {
   font-weight: 500;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex-direction: row;
   gap: 6px;
   white-space: nowrap;
   flex-shrink: 0;
+  min-height: 44px;
 }
 
 .smart-menu button:hover,
@@ -761,6 +770,22 @@ button.search-close-btn:hover {
 
 .smart-menu span.menu-label {
   display: none;
+}
+
+#mobile-user-avatar {
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+}
+
+#mobile-user-avatar-image {
+  display: block;
+  width: 19px;
+  height: 19px;
+  min-width: 19px;
+  min-height: 19px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 #plus-button {
@@ -1006,7 +1031,8 @@ button.search-close-btn:hover {
     right: 24px;
     bottom: 24px;
   }
-  
+}
+
 /* VideoVortex — Mobile Landscape Fix */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 959px) {
 
@@ -1108,6 +1134,4 @@ button.search-close-btn:hover {
     height: 100%;
     object-fit: cover;
   }
-}
-
 }

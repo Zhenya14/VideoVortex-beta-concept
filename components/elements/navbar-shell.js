@@ -369,7 +369,7 @@ el(
     style: { display: "none" },
     "data-nav": "library"
   },
-  el("img", {
+  el("div", {
     id: "mobile-user-avatar-image",
     className: "mobile-avatar-img",
   }),

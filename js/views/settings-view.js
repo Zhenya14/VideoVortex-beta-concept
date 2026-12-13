@@ -235,6 +235,7 @@
     const emailEl = document.getElementById("user-display-email");
     const avatarEl = document.getElementById("user-display-avatar");
     const navAvatarEl = document.getElementById("nav-user-avatar");
+    const navMobileAvatarEl = document.getElementById("mobile-user-avatar-image");
     const popNameEl = document.getElementById("popover-user-name");
     const popHandleEl = document.getElementById("popover-user-handle");
     const popAvatarEl = document.getElementById("popover-user-avatar");
@@ -262,6 +263,7 @@
       color: currentUserData.color
     };
     applyAvatarElement(avatarEl, avatarOpts);
+    applyAvatarElement(navMobileAvatarEl, avatarOpts);
     applyAvatarElement(navAvatarEl, avatarOpts);
     applyAvatarElement(popAvatarEl, avatarOpts);
     applyAvatarElement(headerAvatarEl, avatarOpts);
