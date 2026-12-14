@@ -556,6 +556,117 @@
   gap: 16px;
 }
 
+.screen-time-settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.screen-time-setting-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.screen-time-setting-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.screen-time-setting-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 12px;
+  background-color: var(--accent-soft);
+  color: #93c5fd;
+}
+
+.screen-time-setting-icon .material-symbols {
+  font-size: 21px;
+}
+
+.screen-time-card-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.screen-time-card-description {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.screen-time-field-label {
+  margin: 0 0 -8px;
+}
+
+.screen-time-input-with-unit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.screen-time-input {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.screen-time-input:focus {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 1px;
+}
+
+.screen-time-input-with-unit .screen-time-input {
+  width: 100px;
+}
+
+.screen-time-input-unit {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.screen-time-sleep-toggle {
+  margin: 0;
+}
+
+.screen-time-sleep-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.screen-time-sleep-times .form-row {
+  min-width: 0;
+}
+
+.screen-time-sleep-times label {
+  margin-bottom: 0;
+}
+
+@media (min-width: 680px) {
+  .screen-time-settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .settings-form-two-col {
   display: grid;
   grid-template-columns: 1fr;

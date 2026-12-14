@@ -164,7 +164,13 @@
                 "Блокування",
                 false
               ),
-
+              buildSidebarButton(
+                "screenTime",
+                "hourglass_bottom",
+                "settings-nav-screen-time",
+                "Екранний час",
+                false
+              ),
               buildSidebarButton(
                 "account",
                 "shield_person",
@@ -779,6 +785,176 @@
                   el("div", {
                     id: "blocked-users-list"
                   })
+                )
+              ),
+              // Екранний час
+              el(
+                "div",
+                {
+                  className: "settings-panel is-inactive",
+                  dataset: { settingsPanel: "screenTime" }
+                },
+                el(
+                  "div",
+                  { className: "panel-card" },
+                  el(
+                    "h3",
+                    {
+                      className: "section-title",
+                      style: { marginBottom: "8px" }
+                    },
+                    icon("hourglass_bottom"),
+                    el("span", {
+                      "data-i18n": "screen-time",
+                      text: "Екранний час"
+                    })
+                  ),
+                  el("p", {
+                    style: {
+                      fontSize: "12.5px",
+                      color: "var(--text-secondary)",
+                      margin: "0 0 12px"
+                    },
+                    "data-i18n": "screen-time-info",
+                    text: "Налаштуйте щоденний ліміт користування застосунком і час сну."
+                  }),
+                  el(
+                    "div",
+                    { className: "screen-time-settings-grid" },
+                    el(
+                      "div",
+                      { className: "screen-time-setting-card" },
+                      el(
+                        "div",
+                        { className: "screen-time-setting-heading" },
+                        el(
+                          "span",
+                          { className: "screen-time-setting-icon" },
+                          icon("timer")
+                        ),
+                        el(
+                          "div",
+                          {},
+                          el("h4", {
+                            className: "screen-time-card-title",
+                            "data-i18n": "screen-time-daily-limit",
+                            text: "Денний ліміт"
+                          }),
+                          el("p", {
+                            className: "screen-time-card-description",
+                            "data-i18n": "screen-time-daily-limit-info",
+                            text: "Скільки часу можна проводити в застосунку щодня."
+                          })
+                        )
+                      ),
+                      el("label", {
+                        className: "screen-time-field-label",
+                        for: "screen-time-daily-limit-input",
+                        "data-i18n": "screen-time-limit-label",
+                        text: "Максимальний час"
+                      }),
+                      el(
+                        "div",
+                        { className: "screen-time-input-with-unit" },
+                        el("input", {
+                          type: "number",
+                          id: "screen-time-daily-limit-input",
+                          className: "screen-time-input",
+                          min: "1",
+                          max: "24",
+                          step: "0.5",
+                          value: "3"
+                        }),
+                        el("span", {
+                          className: "screen-time-input-unit",
+                          "data-i18n": "screen-time-hours-per-day",
+                          text: "год / день"
+                        })
+                      )
+                    ),
+                    el(
+                      "div",
+                      { className: "screen-time-setting-card" },
+                      el(
+                        "div",
+                        { className: "screen-time-setting-heading" },
+                        el(
+                          "span",
+                          { className: "screen-time-setting-icon" },
+                          icon("bedtime")
+                        ),
+                        el(
+                          "div",
+                          {},
+                          el("h4", {
+                            className: "screen-time-card-title",
+                            "data-i18n": "screen-time-sleep-schedule",
+                            text: "Час сну"
+                          }),
+                          el("p", {
+                            className: "screen-time-card-description",
+                            "data-i18n": "screen-time-sleep-info",
+                            text: "Вкажіть період, коли хочете відпочити від застосунку."
+                          })
+                        )
+                      ),
+                      el(
+                        "div",
+                        { className: "screen-time-sleep-toggle switch-row" },
+                        el("span", {
+                          "data-i18n": "screen-time-sleep-enabled",
+                          text: "Увімкнути час сну"
+                        }),
+                        el(
+                          "label",
+                          {
+                            className: "vv-switch",
+                            for: "screen-time-sleep-enabled"
+                          },
+                          el("input", {
+                            type: "checkbox",
+                            id: "screen-time-sleep-enabled",
+                            checked: true
+                          }),
+                          el("span", { className: "vv-switch-slider" })
+                        )
+                      ),
+                      el(
+                        "div",
+                        { className: "screen-time-sleep-times" },
+                        el(
+                          "div",
+                          { className: "form-row" },
+                          el("label", {
+                            for: "screen-time-bedtime",
+                            "data-i18n": "screen-time-bedtime",
+                            text: "Відбій"
+                          }),
+                          el("input", {
+                            type: "time",
+                            id: "screen-time-bedtime",
+                            className: "screen-time-input",
+                            value: "22:00"
+                          })
+                        ),
+                        el(
+                          "div",
+                          { className: "form-row" },
+                          el("label", {
+                            for: "screen-time-wake-time",
+                            "data-i18n": "screen-time-wake-time",
+                            text: "Підйом"
+                          }),
+                          el("input", {
+                            type: "time",
+                            id: "screen-time-wake-time",
+                            className: "screen-time-input",
+                            value: "07:00"
+                          })
+                        )
+                      )
+                    )
+                  )
                 )
               ),
 
