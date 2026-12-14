@@ -788,6 +788,43 @@ if (liquidGlassCheck) {
       }
     });
 
+    
+const screenTimePanel = document.querySelector(
+  '[data-settings-panel="screenTime"]'
+);
+
+if (screenTimePanel && !screenTimePanel.dataset.bound) {
+  screenTimePanel.dataset.bound = "true";
+
+  screenTimePanel.addEventListener("change", async () => {
+    const uid = global.VVState.currentUser?.uid;
+    if (!uid) return;
+
+    const settings = {
+      dailyLimit: Number(
+        document.getElementById("screen-time-daily-limit-input")?.value || 0
+      ) || null,
+
+      sleep: {
+        enabled: document.getElementById("screen-time-sleep-enabled")?.checked ?? true,
+        bedtime: document.getElementById("screen-time-bedtime")?.value || "22:00",
+        wakeTime: document.getElementById("screen-time-wake-time")?.value || "07:00"
+      }
+    };
+
+    try {
+      await global.db.ref(`users/${uid}/screenTime`).set({
+        dailyLimit: settings.dailyLimit,
+        sleep: settings.sleep
+      });
+
+      global.VV.showToast("Налаштування екранного часу збережено", "success");
+    } catch (error) {
+      global.VV.showToast("Помилка збереження:" + error.message, "error");
+    }
+  });
+}
+
     document.getElementById("need-support-btn")?.addEventListener("click", async () => {
       const currentUser = global.VVState?.currentUser;
       if (!currentUser) return global.VV.showToast("Увійдіть в акаунт", "error");
