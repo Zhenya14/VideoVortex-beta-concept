@@ -367,8 +367,6 @@
 .video-details-card,
 .comments-card {
   background-color: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-highlight), var(--shadow-sm);
   border-radius: var(--radius-md);
