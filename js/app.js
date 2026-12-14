@@ -698,6 +698,7 @@
       global.auth.onAuthStateChanged((user) => {
         global.VVState.currentUser = user;
 
+        global.VVScreenTime.startTracking(user.uid);
         global.VVElements.updateNavigationAuth?.(!!user);
         const needsVerification = Boolean(user && user.email && !user.emailVerified);
         global.VVViews.setVerificationGate?.(needsVerification, user);
@@ -801,11 +802,12 @@
         } else {
           global.VVState.currentUserData = null;
           global.VVState.currentModerationStatus = "active";
+          global.VVScreenTime.stopTracking();
         }
-
         global.VVRouter.handleInitialRoute();
       });
     } else {
+      
       global.VVViews.renderStoriesStrip?.();
       global.VVRouter.handleInitialRoute();
     }
