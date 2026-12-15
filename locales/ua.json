@@ -65,6 +65,7 @@
   "supername-label": "Унікальний нікнейм (@supername)",
   "second-channel-ph": "Назва додаткового каналу",
   "birthdate": "Введіть дату народження",
+  "birthdate-uneditable": "Дата народження (не можна змінити)",
   "privacy": "Приватність профілю",
   "avatar-file-label": "Аватар профілю (файл зображення)",
   "profile-color": "Колір профілю",

@@ -549,7 +549,6 @@
                           "label",
                           {
                             for: "settings-birthdate",
-                            "data-i18n": "birthdate",
                             style: {
                               display: "inline-flex",
                               alignItems: "center",
@@ -558,6 +557,7 @@
                           },
                           icon("lock", 15),
                           el("span", {
+                            "data-i18n": "birthdate-uneditable",
                             text: "Дата народження (не можна змінити)"
                           })
                         ),
@@ -869,6 +869,13 @@
                           className: "screen-time-input-unit",
                           "data-i18n": "screen-time-hours-per-day",
                           text: "год / день"
+                        }),
+                        icon("deleted"),
+                        el("button", {
+                          className: "screen-time-button-deleted btn-danger",
+                          "data-i18n": "screen-time-button-deleted",
+                          "text": "Видалити ліміт"
+
                         })
                       )
                     ),

@@ -65,6 +65,7 @@
   "supername-label": "Eindeutiger Handle (@supername)",
   "second-channel-ph": "Name des zweiten Kanals",
   "birthdate": "Geburtsdatum",
+  "birthdate-uneditable": "Geburtsdatum (kann nicht geändert werden)",
   "privacy": "Profil-Datenschutz",
   "avatar-file-label": "Profil-Avatar (Bilddatei)",
   "profile-color": "Profilfarbe",

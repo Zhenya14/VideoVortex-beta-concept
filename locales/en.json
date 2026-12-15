@@ -65,6 +65,7 @@
   "supername-label": "Unique handle (@supername)",
   "second-channel-ph": "Additional channel name",
   "birthdate": "Date of birth",
+  "birthdate-uneditable": "Date of birth (cannot be changed)",
   "privacy": "Profile privacy",
   "avatar-file-label": "Profile avatar (image file)",
   "profile-color": "Profile color",
