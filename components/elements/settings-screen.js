@@ -820,6 +820,58 @@
                   }),
                   el(
                     "div",
+                    { className: "screen-time-usage-card" },
+                    el(
+                      "div",
+                      { className: "screen-time-usage-header" },
+                      el(
+                        "div",
+                        {},
+                        el("div", {
+                          id: "screen-time-used-today-label",
+                          className: "screen-time-usage-label",
+                          "data-i18n": "screen-time-used-today",
+                          text: "Використано сьогодні"
+                        }),
+                        el("div", {
+                          className: "used-time",
+                          text: "0 хв"
+                        })
+                      ),
+                      el(
+                        "span",
+                        { className: "screen-time-usage-icon" },
+                        icon("schedule")
+                      )
+                    ),
+                    el(
+                      "div",
+                      {
+                        className: "usage-progress",
+                        role: "progressbar",
+                        "aria-label": "Використаний час від денного ліміту",
+                        "aria-valuemin": "0",
+                        "aria-valuemax": "100",
+                        "aria-valuenow": "0"
+                      },
+                      el("div", { className: "usage-progress-fill" })
+                    ),
+                    el(
+                      "div",
+                      { className: "screen-time-usage-footer" },
+                      el("span", {
+                        className: "screen-time-limit-summary",
+                        "data-i18n": "screen-time-limit-not-set",
+                        text: "Денний ліміт не встановлено"
+                      }),
+                      el("span", {
+                        className: "screen-time-usage-percent",
+                        text: "0%"
+                      })
+                    )
+                  ),
+                  el(
+                    "div",
                     { className: "screen-time-settings-grid" },
                     el(
                       "div",
@@ -863,7 +915,7 @@
                           min: "1",
                           max: "24",
                           step: "0.5",
-                          value: "3"
+                          placeholder: "3"
                         }),
                         el("span", {
                           className: "screen-time-input-unit",
@@ -926,7 +978,7 @@
                           el("input", {
                             type: "checkbox",
                             id: "screen-time-sleep-enabled",
-                            checked: true
+                            checked: false
                           }),
                           el("span", { className: "vv-switch-slider" })
                         )

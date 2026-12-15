@@ -336,6 +336,86 @@
     renderBlockedUsers(currentUser.uid);
   }
 
+  function formatScreenTimeDuration(seconds) {
+    const totalMinutes = Math.floor(Math.max(0, Number(seconds) || 0) / 60);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    const hourLabel = global.t?.("screen-time-hour-short") || "год";
+    const minuteLabel = global.t?.("screen-time-minute-short") || "хв";
+
+    if (hours && minutes) return `${hours} ${hourLabel} ${minutes} ${minuteLabel}`;
+    if (hours) return `${hours} ${hourLabel}`;
+    return `${minutes} ${minuteLabel}`;
+  }
+
+  async function refreshScreenTimeSummary(loadSettings = false) {
+    const uid = global.VVState?.currentUser?.uid;
+    const screenTime = global.VVScreenTime;
+    const panel = document.querySelector('[data-settings-panel="screenTime"]');
+    if (!uid || !global.db || !screenTime || !panel) return;
+
+    try {
+      const [usedSeconds, settings] = await Promise.all([
+        screenTime.getUsage(uid),
+        screenTime.getSettings(uid)
+      ]);
+
+      if (loadSettings) {
+        const dailyLimitInput = panel.querySelector("#screen-time-daily-limit-input");
+        const sleep = settings?.sleep;
+        if (dailyLimitInput) {
+          dailyLimitInput.value =
+            settings?.dailyLimit == null ? "" : String(settings.dailyLimit);
+        }
+        const sleepEnabled = panel.querySelector("#screen-time-sleep-enabled");
+        if (sleepEnabled) sleepEnabled.checked = Boolean(sleep?.enabled);
+        const bedtime = panel.querySelector("#screen-time-bedtime");
+        if (bedtime) bedtime.value = sleep?.bedtime || "22:00";
+        const wakeTime = panel.querySelector("#screen-time-wake-time");
+        if (wakeTime) wakeTime.value = sleep?.wakeTime || "07:00";
+      }
+
+      const limitHours = Number(settings?.dailyLimit);
+      const limitSeconds =
+        Number.isFinite(limitHours) && limitHours > 0 ? limitHours * 3600 : 0;
+      const percent = limitSeconds
+        ? Math.min(100, Math.round((usedSeconds / limitSeconds) * 100))
+        : 0;
+      const usedText = formatScreenTimeDuration(usedSeconds);
+      const limitText = limitSeconds
+        ? `${global.t?.("screen-time-limit-label") || "Максимальний час"}: ${formatScreenTimeDuration(limitSeconds)}`
+        : global.t?.("screen-time-limit-not-set") || "Денний ліміт не встановлено";
+
+      const usedTime = panel.querySelector(".used-time");
+      if (usedTime) usedTime.textContent = usedText;
+
+      const progress = panel.querySelector(".usage-progress");
+      const progressFill = panel.querySelector(".usage-progress-fill");
+      if (progress) {
+        progress.setAttribute("aria-valuenow", String(percent));
+        progress.setAttribute(
+          "aria-valuetext",
+          limitSeconds ? `${usedText} / ${formatScreenTimeDuration(limitSeconds)}` : usedText
+        );
+      }
+      if (progressFill) progressFill.style.width = `${percent}%`;
+
+      const usageCard = panel.querySelector(".screen-time-usage-card");
+      if (usageCard) usageCard.classList.toggle("is-near-limit", percent >= 80);
+
+      const limitSummary = panel.querySelector(".screen-time-limit-summary");
+      if (limitSummary) limitSummary.textContent = limitText;
+
+      const percentLabel = panel.querySelector(".screen-time-usage-percent");
+      if (percentLabel) {
+        percentLabel.hidden = !limitSeconds;
+        percentLabel.textContent = limitSeconds ? `${percent}%` : "";
+      }
+    } catch (error) {
+      console.error("Screen time summary error:", error);
+    }
+  }
+
   function initSettingsSidebarTabs() {
     const view = document.getElementById("settings-view");
     if (!view) return;
@@ -348,6 +428,9 @@
       const safeId = targetBtn && !targetBtn.closest(".hidden") ? tabId : "general";
       tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.settingsTab === safeId));
       panels.forEach((p) => p.classList.toggle("is-inactive", p.dataset.settingsPanel !== safeId));
+      if (safeId === "screenTime") {
+        void refreshScreenTimeSummary(true);
+      }
     };
 
     tabBtns.forEach((btn) => {
@@ -546,6 +629,22 @@ if (liquidGlassCheck) {
     initSettingsPickers();
     initSettingsSidebarTabs();
     initLocalPreferences();
+
+    const screenTimePanel = document.querySelector(
+      '[data-settings-panel="screenTime"]'
+    );
+    if (screenTimePanel && !screenTimePanel.dataset.refreshBound) {
+      screenTimePanel.dataset.refreshBound = "true";
+      global.setInterval(() => {
+        const settingsView = document.getElementById("settings-view");
+        if (
+          !settingsView?.classList.contains("hidden") &&
+          !screenTimePanel.classList.contains("is-inactive")
+        ) {
+          void refreshScreenTimeSummary();
+        }
+      }, 30 * 1000);
+    }
 
     global.VVBus?.on("i18n:updated", () => {
       if (global.VVState?.isAuthorized?.()) {
@@ -789,26 +888,22 @@ if (liquidGlassCheck) {
     });
 
     
-const screenTimePanel = document.querySelector(
-  '[data-settings-panel="screenTime"]'
-);
-
 if (screenTimePanel && !screenTimePanel.dataset.bound) {
   screenTimePanel.dataset.bound = "true";
 
-  screenTimePanel.addEventListener("change", async () => {
-    const uid = global.VVState.currentUser?.uid;
+  const saveScreenTimeSettings = async () => {
+    const uid = global.VVState?.currentUser?.uid;
     if (!uid) return;
 
     const settings = {
       dailyLimit: Number(
-        document.getElementById("screen-time-daily-limit-input")?.value || 0
+        screenTimePanel.querySelector("#screen-time-daily-limit-input")?.value || 0
       ) || null,
 
       sleep: {
-        enabled: document.getElementById("screen-time-sleep-enabled")?.checked ?? true,
-        bedtime: document.getElementById("screen-time-bedtime")?.value || "22:00",
-        wakeTime: document.getElementById("screen-time-wake-time")?.value || "07:00"
+        enabled: screenTimePanel.querySelector("#screen-time-sleep-enabled")?.checked ?? false,
+        bedtime: screenTimePanel.querySelector("#screen-time-bedtime")?.value || "22:00",
+        wakeTime: screenTimePanel.querySelector("#screen-time-wake-time")?.value || "07:00"
       }
     };
 
@@ -819,10 +914,23 @@ if (screenTimePanel && !screenTimePanel.dataset.bound) {
       });
 
       global.VV.showToast("Налаштування екранного часу збережено", "success");
+      await refreshScreenTimeSummary();
     } catch (error) {
       global.VV.showToast("Помилка збереження:" + error.message, "error");
     }
-  });
+  };
+
+  screenTimePanel.addEventListener("change", saveScreenTimeSettings);
+  screenTimePanel
+    .querySelector(".screen-time-button-deleted")
+    ?.addEventListener("click", () => {
+      const dailyLimitInput = screenTimePanel.querySelector(
+        "#screen-time-daily-limit-input"
+      );
+      if (!dailyLimitInput?.value) return;
+      dailyLimitInput.value = "";
+      void saveScreenTimeSettings();
+    });
 }
 
     document.getElementById("need-support-btn")?.addEventListener("click", async () => {

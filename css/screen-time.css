@@ -68,7 +68,7 @@
   height: 32px;
   place-items: center;
   border: 1px solid rgba(147, 197, 253, 0.28);
-  border-radius: 50px;
+  border-radius: 10px;
   background: linear-gradient(135deg, rgba(96, 165, 250, 0.28), rgba(59, 130, 246, 0.08));
   color: #bfdbfe;
   font-size: 14px;
@@ -161,6 +161,8 @@
 }
 
 .screen-time-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   padding: 0 18px 18px;
 }
