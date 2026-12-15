@@ -17,7 +17,7 @@
   function loadUserLibrary(uid) {
     detachLibraryRefs();
     if (!uid || !global.db) return;
-
+    
     const historyRow = document.getElementById("history-list");
     if (historyRow) {
       const historyRef = global.db.ref(`users/${uid}/history`).limitToLast(20);

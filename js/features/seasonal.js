@@ -96,9 +96,9 @@
   const BUTTON_COLORS = {
     halloween: ["#ff7518", "#000000"],
     stnicholas: ["#dceeff", "#173b65"],
-    newyear: ["#b0e6ff", "#00344f"],
-    valentine: ["#fb7185", "#ffffff"],
-    independence: ["#0057b7", "#ffdd00"],
+    newyear: ["#d9f3ff", "#00124f"],
+    valentine: ["#fb7185", "#32000d"],
+    independence: ["#0057b7", "#ffffff"],
     vyshyvanka: ["#8b0000", "#ffffff"],
     easter: ["#c4b5fd", "#30245c"]
   };
@@ -434,7 +434,8 @@
     return (
       document.getElementById("site-logo") ||
       document.getElementById("logo") ||
-      document.querySelector(".nav-brand img")
+      document.querySelector(".nav-brand img") ||
+      document.querySelector(".screen-time-brand-mark img")
     );
   }
 
@@ -552,17 +553,13 @@
 
   document.querySelectorAll("button, .btn").forEach((button) => {
     if (button.dataset.seasonalColorsSaved !== "true") {
-      button.dataset.seasonalOriginalBg = button.style.background;
+      button.dataset.seasonalOriginalBackground = button.style.background;
       button.dataset.seasonalOriginalColor = button.style.color;
 
       button.dataset.seasonalColorsSaved = "true";
     }
 
-    button.style.setProperty(
-      "--glass-bg-strong",
-      `linear-gradient(135deg, ${background}cc, ${background}99)`
-    );
-
+    button.style.background = `linear-gradient(135deg, ${background}e6, ${background}cc)`;
     button.style.color = color;
   });
 }
@@ -573,13 +570,13 @@
         return;
       }
 
-      button.style.backgroundColor =
-        button.dataset.seasonalOriginalBg || "";
+      button.style.background =
+        button.dataset.seasonalOriginalBackground || "";
 
       button.style.color =
         button.dataset.seasonalOriginalColor || "";
 
-      delete button.dataset.seasonalOriginalBg;
+      delete button.dataset.seasonalOriginalBackground;
       delete button.dataset.seasonalOriginalColor;
       delete button.dataset.seasonalColorsSaved;
     });

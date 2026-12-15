@@ -9,6 +9,24 @@
   let lastTick = null;
   let checking = false;
 
+  function resumeTracking() {
+    if (!currentUid || trackingInterval !== null) return;
+
+    lastTick = null;
+    trackingInterval = setInterval(trackUsage, TRACK_INTERVAL);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+  }
+
+  function pauseTracking() {
+    if (trackingInterval !== null) {
+      clearInterval(trackingInterval);
+      trackingInterval = null;
+    }
+
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    lastTick = null;
+  }
+
   // Отримання поточної дати
   function getToday() {
     const date = new Date();
@@ -153,7 +171,7 @@ function showBlockedScreen(reason) {
     ? "Зараз у вас час сну. VideoVortex буде доступний після завершення встановленого часу відпочинку."
     : "Ви використали весь доступний час на сьогодні. Завтра ліміт буде оновлено.";
 
-  const symbol = isSleep ? "🌙" : "⏳";
+  const symbol = isSleep ? "bedtime" : "hourglass_top";
 
   let overlay = document.getElementById(
     "screen-time-block-overlay"
@@ -165,6 +183,7 @@ function showBlockedScreen(reason) {
   }
 
   overlay.querySelector("#screen-time-symbol").textContent = symbol;
+  overlay.dataset.screenTimeReason = reason;
   overlay.querySelector("#screen-time-title").textContent = title;
   overlay.querySelector("#screen-time-message").textContent = message;
 
@@ -197,9 +216,10 @@ function showBlockedScreen(reason) {
 
       if (access.allowed) {
         hideBlockedScreen();
+        resumeTracking();
       } else {
         showBlockedScreen(access.reason);
-        stopTracking();
+        pauseTracking();
       }
     } catch (error) {
       console.error("Screen time access error:", error);
@@ -248,16 +268,7 @@ function showBlockedScreen(reason) {
     lastTick = null;
 
     updateAccess();
-
-    trackingInterval = setInterval(
-      trackUsage,
-      TRACK_INTERVAL
-    );
-
-    document.addEventListener(
-      "visibilitychange",
-      handleVisibilityChange
-    );
+    resumeTracking();
   }
 
   // Обробка перемикання вкладки
@@ -272,18 +283,8 @@ function showBlockedScreen(reason) {
 
   // Зупинка відстеження
   function stopTracking() {
-    if (trackingInterval !== null) {
-      clearInterval(trackingInterval);
-      trackingInterval = null;
-    }
-
-    document.removeEventListener(
-      "visibilitychange",
-      handleVisibilityChange
-    );
-
+    pauseTracking();
     currentUid = null;
-    lastTick = null;
   }
 
   // Публічні функції модуля

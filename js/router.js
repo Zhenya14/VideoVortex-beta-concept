@@ -233,6 +233,10 @@
       activeProfileUid
     });
 
+    if (targetView !== "settings") {
+      global.VVScreenTime?.updateAccess?.();
+    }
+
     if (prevScrollY > 0) {
       global.scrollTo({ top: 0, behavior: reduced ? "auto" : "instant" });
     }
