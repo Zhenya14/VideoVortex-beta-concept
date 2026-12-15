@@ -549,7 +549,7 @@
 
   if (!colors) return;
 
-  const [background, color] = colors;
+  const background = colors;
 
   document.querySelectorAll("button, .btn").forEach((button) => {
     if (button.dataset.seasonalColorsSaved !== "true") {
@@ -564,7 +564,7 @@
       `linear-gradient(135deg, ${background}cc, ${background}99)`
     );
 
-    button.style.color = color;
+    button.style.color = "white";
   });
 }
 
