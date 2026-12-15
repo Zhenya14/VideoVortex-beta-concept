@@ -90,7 +90,7 @@
         )
       )
   }
-
+  
   function closeOverlay() {
     const overlay = document.getElementById("screen-time-block-overlay");
     if (overlay) overlay.style.display = "none";
@@ -102,7 +102,6 @@
     global.switchSpaView?.("settings");
     global.VVBus?.emit("settings:select-tab", "screenTime");
   }
-
   global.VVScreenTimeOverlay = {
     create: createScreenTimeOverlay
   };

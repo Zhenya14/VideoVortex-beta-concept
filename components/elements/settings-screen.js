@@ -854,7 +854,7 @@
                         "aria-valuemax": "100",
                         "aria-valuenow": "0"
                       },
-                      el("div", { className: "usage-progress-fill" })
+                      el("div", { className: "usage-progress-fill", id: "usage-progress-fill" })
                     ),
                     el(
                       "div",

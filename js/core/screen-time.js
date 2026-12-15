@@ -9,6 +9,8 @@
   let lastTick = null;
   let checking = false;
 
+  let usedSeconds = null;
+  let limitSeconds = null;
   function resumeTracking() {
     if (!currentUid || trackingInterval !== null) return;
 
@@ -55,21 +57,73 @@
 
     return snapshot.val();
   }
+ function formatTime(limitSeconds) {
+  const hours = Math.floor(limitSeconds / 3600);
+  const minutes = Math.floor((limitSeconds % 3600) / 60);
+
+  return hours > 0
+    ? `${hours} год ${minutes} хв`
+    : `${minutes} хв`;
+}
+
+function updateUsage() {
+  if (limitSeconds === null || limitSeconds <= 0) return;
+
+  const progress = document.getElementById("usage-progress-fill");
+
+  if (!progress) return;
+
+  const remainingSeconds = Math.max(0, limitSeconds - usedSeconds);
+
+  const percent = Math.min(
+    100,
+    (usedSeconds / limitSeconds) * 100
+  );
+
+  progress.style.width = `${percent}%`;
+
+  if (remainingSeconds <= 900) {
+    progress.style.backgroundColor = "red";
+  } else if (remainingSeconds <= 1800) {
+    progress.style.backgroundColor = "orange";
+  } else {
+    progress.style.backgroundColor = "#3985ff";
+  }
+}
+
+
+function updateScreenTime() {
+  const element = document.getElementById("used-time");
+
+  if (element) {
+    element.textContent = formatTime(usedSeconds);
+  }
+
+  updateUsage();
+}
+
+
 
   // Отримання використаного часу
-  async function getUsage(uid) {
-    const snapshot = await global.db
-      .ref(`users/${uid}/screenTimeUsage`)
-      .once("value");
+  
+async function getUsage(uid) {
+  const snapshot = await global.db
+    .ref(`users/${uid}/screenTimeUsage`)
+    .once("value");
 
-    const data = snapshot.val();
+  const data = snapshot.val();
 
-    if (!data || data.date !== getToday()) {
-      return 0;
-    }
-
-    return Number(data.usedSeconds) || 0;
+  if (!data || data.date !== getToday()) {
+    usedSeconds = 0;
+  } else {
+    usedSeconds = Number(data.usedSeconds) || 0;
   }
+
+  updateScreenTime();
+
+  return usedSeconds;
+}
+
 
   // Перевірка часу сну
   async function checkSleepTime(uid) {
@@ -94,18 +148,24 @@
   }
 
   // Перевірка денного ліміту
-  async function checkDailyLimit(uid) {
-    const settings = await getSettings(uid);
+  
+async function checkDailyLimit(uid) {
+  const settings = await getSettings(uid);
 
-    if (settings?.dailyLimit == null) {
-      return false;
-    }
-
-    const usedSeconds = await getUsage(uid);
-    const limitSeconds = Number(settings.dailyLimit) * 3600;
-
-    return usedSeconds >= limitSeconds;
+  if (settings?.dailyLimit == null) {
+    limitSeconds = null;
+    return false;
   }
+
+  limitSeconds = Number(settings.dailyLimit) * 3600;
+
+  usedSeconds = await getUsage(uid);
+
+  updateScreenTime();
+
+  return usedSeconds >= limitSeconds;
+}
+
 
   // Загальна перевірка доступу
   async function checkAccess(uid) {
@@ -289,18 +349,20 @@ function showBlockedScreen(reason) {
 
   // Публічні функції модуля
   global.VVScreenTime = {
-    getToday,
-    getSettings,
-    getUsage,
-    checkSleepTime,
-    checkDailyLimit,
-    checkAccess,
-    addUsage,
-    showBlockedScreen,
-    hideBlockedScreen,
-    updateAccess,
-    startTracking,
-    stopTracking
-  };
+  getToday,
+  getSettings,
+  getUsage,
+  checkSleepTime,
+  checkDailyLimit,
+  checkAccess,
+  addUsage,
+  showBlockedScreen,
+  hideBlockedScreen,
+  updateAccess,
+  updateScreenTime,
+  updateUsage,
+  startTracking,
+  stopTracking
+};
 
 })(window);
