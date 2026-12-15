@@ -870,13 +870,18 @@
                           "data-i18n": "screen-time-hours-per-day",
                           text: "год / день"
                         }),
-                        icon("deleted"),
-                        el("button", {
-                          className: "screen-time-button-deleted btn-danger",
-                          "data-i18n": "screen-time-button-deleted",
-                          "text": "Видалити ліміт"
-
-                        })
+                        el(
+                          "button",
+                          {
+                            type: "button",
+                            className: "screen-time-button-deleted btn-danger"
+                          },
+                          icon("delete", 16),
+                          el("span", {
+                            "data-i18n": "screen-time-button-deleted",
+                            text: "Видалити ліміт"
+                          })
+                        )
                       )
                     ),
                     el(
