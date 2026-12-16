@@ -227,5 +227,8 @@
   "profile-no-archive": "Keine Archive",
   "profile-no-reposts": "Noch keine Reposts.",
   "profile-loading": "Profil wird geladen...",
-  "content-unavailable": "Dieser Inhalt ist derzeit nicht verfügbar."
+  "content-unavailable": "Dieser Inhalt ist derzeit nicht verfügbar.",
+  "data-management": "Datenverwaltung",
+"export-comment-history": "Kommentarverlauf exportieren",
+"export-my-videos": "Meine Videos exportieren"
 }

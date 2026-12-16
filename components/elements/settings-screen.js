@@ -1077,7 +1077,49 @@
                     )
                   )
                 ),
-                
+                el(
+                  "div",
+                  { className: "panel-card" },
+
+                  el(
+                    "h3",
+                    {
+                      className: "section-title"
+                    },
+                    icon("database"),
+                    el("span", {
+                      "data-i18n": "data-management",
+                      text: "Керування даними"
+                    })
+                  ),
+
+                  el(
+                    "button",
+                    {
+                      type: "button",
+                      id: "export-comments-btn",
+                      className: "btn"
+                    },
+                    icon("download"),
+                    el("span", {
+                      "data-i18n": "export-history-comments",
+                      text: "Експортувати історію коментарів"
+                    })
+                  ),
+                  el(
+                    "button",
+                    {
+                      type: "button",
+                      id: "export-my-videos-btn",
+                      className: "btn"
+                    },
+                    icon("archive"),
+                    el("span", {
+                      "data-i18n": "export-my-videos",
+                      text: "Експортувати мої відео"
+                    })
+                  )
+                  ),
                 // Небезпечна зона
                 el(
                   "div",

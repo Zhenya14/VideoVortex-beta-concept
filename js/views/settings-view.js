@@ -920,6 +920,64 @@ if (screenTimePanel && !screenTimePanel.dataset.bound) {
     }
   };
 
+  document.getElementById("export-comments-btn").addEventListener("click", async () => {
+      const uid = global.VVState?.currentUser?.uid;
+    if (!uid) return;
+    const userSnapshot = await global.db.ref(`users/${uid}`)
+  .once("value");
+   const userData = userSnapshot.val();
+
+const authorName = `${userData.name || "User"} ${userData.supername || ""}`;
+try {
+const snapshot = await global.db
+.ref("comments")
+.once("value");
+
+const comments = snapshot.val() || {};  
+
+let txt = "Історія коментарів VideoVortex\n\n";  
+let number = 0;  
+
+Object.entries(comments).forEach(([id, comment]) => {  
+  if (comment.authorUid !== uid) return;  
+
+  number++;  
+
+  txt += `${number}. ${comment.comment || ""}\n`;  
+  txt += `Дата: ${  
+    comment.createdAt  
+      ? new Date(comment.createdAt).toLocaleString("uk-UA")  
+      : "Невідома"  
+  }\n`;  
+  txt += `ID коментаря: ${id}\n\n`;  
+});  
+
+if (number === 0) {  
+  global.VV.showToast("У вас поки немає коментарів.");  
+  return;  
+}  
+
+const blob = new Blob(  
+  [`${authorName}_Comments` + txt],  
+  { type: "text/plain;charset=utf-8" }  
+);  
+
+const url = URL.createObjectURL(blob);  
+const a = document.createElement("a");  
+
+a.href = url;  
+a.download = `${authorName}_Comments.txt`;  
+a.click();  
+
+URL.revokeObjectURL(url);  
+
+global.VV.showToast("Історію коментарів експортовано!");
+
+} catch (error) {
+console.error("Помилка експорту:", error);
+global.VV.showToast("Не вдалося експортувати коментарі.");
+}
+  })
   screenTimePanel.addEventListener("change", saveScreenTimeSettings);
   screenTimePanel
     .querySelector(".screen-time-button-deleted")
