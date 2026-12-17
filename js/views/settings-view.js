@@ -920,6 +920,76 @@ if (screenTimePanel && !screenTimePanel.dataset.bound) {
     }
   };
 
+  document.getElementById("export-my-videos-btn").addEventListener("click", async () => {
+    
+  const zip = new JSZip();
+
+  const uid = global.auth.currentUser;
+
+  if (!uid) return;
+try {
+  const snapshot = await global.db
+    .ref("videos")
+    .once("value");
+
+  const videos = snapshot.val() || {};
+
+  const metadata = [];
+  let exportedCount = 0;
+
+  for (const [videoId, video] of Object.entries(videos)) {
+
+    if (video.authorUid !== uid) continue;
+
+    if (!video.url) continue;
+
+    const response = await fetch(video.url);
+
+    if (!response.ok) continue;
+
+    const blob = await response.blob();
+
+    zip.file(`videos/${videoId}.mp4`, blob);
+
+    metadata.push({
+      id: videoId,
+      title: video.title || "",
+      description: video.description || "",
+      exportedAt: new Date().toISOString()
+    });
+
+    exportedCount++;
+  }
+
+  if (exportedCount === 0) {
+    global.VV.showToast("Немає відео для експорту");
+  }
+
+  zip.file(
+    "metadata.json",
+    JSON.stringify(metadata, null, 2)
+  );
+
+  const archive = await zip.generateAsync({
+    type: "blob"
+  });
+
+  const url = URL.createObjectURL(archive);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "VideoVortex_All_Videos.zip";
+  link.click();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+      
+ global.VV.showToast("Ваші відео експортовано!", "success");
+
+} catch (error) {
+console.error("Помилка експорту:", error);
+global.VV.showToast("Не вдалося експортувати ваші відео.", "error");
+}
+  })
   document.getElementById("export-comments-btn").addEventListener("click", async () => {
       const uid = global.VVState?.currentUser?.uid;
     if (!uid) return;
@@ -971,11 +1041,11 @@ a.click();
 
 URL.revokeObjectURL(url);  
 
-global.VV.showToast("Історію коментарів експортовано!");
+global.VV.showToast("Історію коментарів експортовано!", "success");
 
 } catch (error) {
 console.error("Помилка експорту:", error);
-global.VV.showToast("Не вдалося експортувати коментарі.");
+global.VV.showToast("Не вдалося експортувати коментарі.", "error");
 }
   })
   screenTimePanel.addEventListener("change", saveScreenTimeSettings);

@@ -116,7 +116,14 @@ body.vv-season-easter {
   100% { transform: translateY(108vh) rotate(360deg); }
 }
 @keyframes vv-seasonal-fall {
-  to { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(110vh);
+    opacity: 0;
+  }
 }
 @keyframes vv-seasonal-logo-in {
   from { opacity: 0; transform: scale(.85); }

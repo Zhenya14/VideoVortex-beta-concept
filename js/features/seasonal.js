@@ -591,40 +591,40 @@
      ========================================== */
 
   function spawnSnowflake() {
-    if (!document.body || !activeTheme) return;
+  if (!document.body || !activeTheme) return;
 
-    const flake = document.createElement("span");
+  const flake = document.createElement("span");
 
-    flake.className =
-      "vv-seasonal-decoration vv-seasonal-snowflake";
+  flake.className =
+    "vv-seasonal-snowflake";
 
-    flake.setAttribute("aria-hidden", "true");
+  flake.setAttribute("aria-hidden", "true");
 
-    flake.textContent = ["❄", "❅", "❆"][
-      Math.floor(Math.random() * 3)
-    ];
+  flake.textContent = ["❄", "❅", "❆"][
+    Math.floor(Math.random() * 3)
+  ];
 
-    flake.style.position = "fixed";
-    flake.style.left = Math.random() * 100 + "vw";
-    flake.style.top = "-25px";
-    flake.style.zIndex = "9998";
-    flake.style.pointerEvents = "none";
+  flake.style.position = "fixed";
+  flake.style.left = Math.random() * 100 + "vw";
+  flake.style.top = "-25px";
+  flake.style.zIndex = "9998";
+  flake.style.pointerEvents = "none";
 
-    flake.style.fontSize =
-      10 + Math.random() * 18 + "px";
+  flake.style.fontSize =
+    10 + Math.random() * 18 + "px";
 
-    flake.style.opacity =
-      (0.2 + Math.random() * 0.8).toFixed(2);
+  flake.style.opacity =
+    (0.2 + Math.random() * 0.8).toFixed(2);
 
-    flake.style.animation =
-      "vv-seasonal-fall " +
-      (5 + Math.random() * 4) +
-      "s linear forwards";
+  flake.style.animation =
+    "vv-seasonal-fall " +
+    (5 + Math.random() * 4) +
+    "s linear forwards";
 
-    document.body.appendChild(flake);
+  document.body.appendChild(flake);
 
-    later(() => flake.remove(), 10000);
-  }
+  later(() => flake.remove(), 10000);
+}
 
   function startSnow() {
     if (snowTimer || reducedMotion()) return;
