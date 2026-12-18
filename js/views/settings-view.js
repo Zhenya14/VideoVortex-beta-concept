@@ -930,7 +930,10 @@ if (screenTimePanel && !screenTimePanel.dataset.bound) {
         if (video.authorUid !== currentUser.uid || !video.url) continue;
 
         const videoRef = global.storage.refFromURL(video.url);
-        const blob = await videoRef.getBlob();
+        const downloadUrl = await videoRef.getDownloadURL();
+        const response = await fetch(downloadUrl);
+        if (!response.ok) throw new Error(`Не вдалося завантажити відео ${videoId}`);
+        const blob = await response.blob();
         const fileName = (videoRef.name || `${videoId}.mp4`)
           .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
           .replace(/\.mp4$/i, "") + ".mp4";
