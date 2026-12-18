@@ -929,11 +929,13 @@ if (screenTimePanel && !screenTimePanel.dataset.bound) {
       for (const [videoId, video] of Object.entries(videos)) {
         if (video.authorUid !== currentUser.uid || !video.url) continue;
 
-        const blob = await global.storage
-          .refFromURL(video.url)
-          .getBlob();
+        const videoRef = global.storage.refFromURL(video.url);
+        const blob = await videoRef.getBlob();
+        const fileName = (videoRef.name || `${videoId}.mp4`)
+          .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+          .replace(/\.mp4$/i, "") + ".mp4";
 
-        zip.file(`videos/${videoId}.mp4`, blob);
+        zip.file(`videos/${fileName}`, blob);
         metadata.push({
           id: videoId,
           title: video.title || "",
