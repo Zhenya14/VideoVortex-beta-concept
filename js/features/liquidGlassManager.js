@@ -2,7 +2,8 @@
   'use strict';
 
   const memory = navigator.deviceMemory;
-
+const platform = navigator.userAgentData?.platform || navigator.userAgent || '';
+  const isWindows = /win/i.test(platform);
   const enoughRAM =
     typeof memory === 'number' && memory >= 4;
 
@@ -13,13 +14,17 @@
       CSS.supports('-webkit-backdrop-filter', 'blur(10px)')
     );
 
-  const supported = enoughRAM && supportsBlur;
+  const supported = enoughRAM && supportsBlur && !isWindows;
 
-  global.VVLiquidGlass = {
+  const liquidGlass = {
     supported,
     enoughRAM,
     supportsBlur
   };
+
+  global.VV = global.VV || {};
+  global.VV.LiquidGlass = liquidGlass;
+  global.VVLiquidGlass = liquidGlass;
 
   document.body.classList.toggle(
     'no-liquid-glass',
@@ -30,6 +35,7 @@
   console.table({
     RAM: memory ?? 'невідомо',
     enoughRAM,
+    isWindows,
     supportsBlur,
     supported
   });
