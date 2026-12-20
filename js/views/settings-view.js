@@ -915,59 +915,108 @@ if (screenTimePanel && !screenTimePanel.dataset.bound) {
     }
   };
 
-  document.getElementById("export-my-videos-btn").addEventListener("click", async () => {
-    const currentUser = global.auth.currentUser;
-    if (!currentUser) return;
+ document.getElementById("export-my-videos-btn").addEventListener("click", async () => {
+  const currentUser = global.auth.currentUser;
+  if (!currentUser) return;
 
-    try {
-      const zip = new JSZip();
-      const snapshot = await global.db.ref("videos").once("value");
-      const videos = snapshot.val() || {};
-      const metadata = [];
-      let exportedCount = 0;
+  try {
+    const zip = new JSZip();
+    const snapshot = await global.db.ref("videos").once("value");
+    const videos = snapshot.val() || {};
 
-      for (const [videoId, video] of Object.entries(videos)) {
-        if (video.authorUid !== currentUser.uid || !video.url) continue;
+    const metadata = [];
+    const failedVideos = [];
+    let exportedCount = 0;
 
+    for (const [videoId, video] of Object.entries(videos)) {
+      if (!video || video.authorUid !== currentUser.uid || !video.url) {
+        continue;
+      }
+
+      try {
         const videoRef = global.storage.refFromURL(video.url);
         const downloadUrl = await videoRef.getDownloadURL();
         const response = await fetch(downloadUrl);
-        if (!response.ok) throw new Error(`Не вдалося завантажити відео ${videoId}`);
+        if (!response.ok) {
+          throw new Error(`Не вдалося завантажити відео ${videoId}: HTTP ${response.status}`);
+        }
         const blob = await response.blob();
-        const fileName = (videoRef.name || `${videoId}.mp4`)
-          .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
-          .replace(/\.mp4$/i, "") + ".mp4";
+
+        const originalName = videoRef.name || `${videoId}.mp4`;
+
+        const safeName = originalName
+          .split("/")
+          .pop()
+          .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_");
+
+        const fileName = `${videoId}_${safeName}`;
 
         zip.file(`videos/${fileName}`, blob);
+
         metadata.push({
           id: videoId,
           title: video.title || "",
           description: video.description || "",
+          fileName: fileName,
           exportedAt: new Date().toISOString()
         });
+
         exportedCount++;
+
+      } catch (error) {
+        console.error(`Помилка відео ${videoId}:`, error);
+        failedVideos.push(videoId);
       }
-
-      if (exportedCount === 0) {
-        global.VV.showToast("Немає відео для експорту");
-        return;
-      }
-
-      zip.file("metadata.json", JSON.stringify(metadata, null, 2));
-      const archive = await zip.generateAsync({ type: "blob" });
-      const url = URL.createObjectURL(archive);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "VideoVortex_All_Videos.zip";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-      global.VV.showToast("Ваші відео експортовано!", "success");
-    } catch (error) {
-      console.error("Помилка експорту:", error);
-      global.VV.showToast("Не вдалося експортувати ваші відео.", "error");
     }
-  });
+
+    if (exportedCount === 0) {
+      global.VV.showToast("Не вдалося експортувати жодного відео", "error");
+      return;
+    }
+
+    zip.file("metadata.json", JSON.stringify(metadata, null, 2));
+
+    zip.file("export-report.json", JSON.stringify({
+      totalExported: exportedCount,
+      totalFailed: failedVideos.length,
+      failedVideos: failedVideos,
+      exportedAt: new Date().toISOString()
+    }, null, 2));
+
+    const archive = await zip.generateAsync({
+      type: "blob"
+    });
+
+    const url = URL.createObjectURL(archive);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "VideoVortex_All_Videos.zip";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+    if (failedVideos.length > 0) {
+      global.VV.showToast(`Експортовано ${exportedCount}. Помилок: ${failedVideos.length}`,
+        "warning"
+      );
+    } else {
+      global.VV.showToast(`Експортовано ${exportedCount} відео!`,
+        "success"
+      );
+    }
+
+  } catch (error) {
+    console.error("Помилка експорту:", error);
+    global.VV.showToast(
+      "Не вдалося експортувати ваші відео.",
+      "error"
+    );
+  }
+});
   document.getElementById("export-comments-btn").addEventListener("click", async () => {
       const uid = global.VVState?.currentUser?.uid;
     if (!uid) return;

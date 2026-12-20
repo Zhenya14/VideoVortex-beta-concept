@@ -971,7 +971,7 @@ const supportAuthorBtn =
 
     const commentSectionBody = video.disabledComments
       ? global.VVComponents.createEmptyNotice("Коментарі вимкнено автором.")
-      : el("div", null, commentFormNode, commentsList);
+      : el("div", null, commentsList, commentFormNode);
 
     const shell = el(
       "div",
