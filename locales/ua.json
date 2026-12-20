@@ -230,5 +230,9 @@
   "content-unavailable": "Цей вміст наразі недоступний.",
   "data-management": "Керування даними",
 "export-comment-history": "Експортувати історію коментарів",
-"export-my-videos": "Експортувати мої відео"
+"export-my-videos": "Експортувати мої відео",
+"freeze-user": "Заморозити користувача",
+"unfreeze-user": "Розморозити користувача",
+"user-frozen": "Користувача заморожено",
+"user-unfrozen": "Користувача розморожено"
 }

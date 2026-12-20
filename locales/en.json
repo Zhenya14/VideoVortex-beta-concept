@@ -230,5 +230,9 @@
   "content-unavailable": "This content is currently unavailable.",
   "data-management": "Data Management",
 "export-comment-history": "Export Comment History",
-"export-my-videos": "Export My Videos"
+"export-my-videos": "Export My Videos",
+"freeze-user": "Freeze User",
+"unfreeze-user": "Unfreeze User",
+"user-frozen": "User Frozen",
+"user-unfrozen": "User Unfrozen"
 }

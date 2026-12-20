@@ -230,5 +230,9 @@
   "content-unavailable": "Dieser Inhalt ist derzeit nicht verfügbar.",
   "data-management": "Datenverwaltung",
 "export-comment-history": "Kommentarverlauf exportieren",
-"export-my-videos": "Meine Videos exportieren"
+"export-my-videos": "Meine Videos exportieren",
+"freeze-user": "Benutzer einfrieren",
+"unfreeze-user": "Benutzer auftauen",
+"user-frozen": "Benutzer eingefroren",
+"user-unfrozen": "Benutzer aufgetaut"
 }

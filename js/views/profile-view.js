@@ -56,17 +56,28 @@
       })
     );
 
-    const [pubSnap, userSnap] = await Promise.all([
+    const currentUser = global.VVState?.currentUser;
+    const [pubSnap, userSnap, roleSnap] = await Promise.all([
       global.db.ref(`publicUsers/${uid}`).once("value").catch(() => null),
-      global.db.ref(`users/${uid}`).once("value").catch(() => null)
+      global.db.ref(`users/${uid}`).once("value").catch(() => null),
+      currentUser && !currentUser.isAnonymous
+        ? global.db
+            .ref(`users/${currentUser.uid}/role`)
+            .once("value")
+            .catch((error) => {
+              console.error("Не вдалося перевірити роль модератора:", error);
+              return null;
+            })
+        : Promise.resolve(null)
     ]);
 
     const profile = { ...(pubSnap?.val() || {}), ...(userSnap?.val() || {}) };
     const isAnonymousProfile = profile.anonymous === true;
     const displayName = isAnonymousProfile ? "Анонім" : (profile.name || profile.username || "Користувач");
     const supername = (!isAnonymousProfile && profile.supername) ? `@${profile.supername.replace(/^@/, "")}` : "";
-    const currentUser = global.VVState?.currentUser;
     const isOwnProfile = Boolean(currentUser && currentUser.uid === uid);
+    const role = roleSnap?.val();
+    const canModerateUsers = role === "moderator" || role === "owner";
     const isPrivate = profile.privateProfile === true && !isOwnProfile;
     const rawWallpaper = profile.wallpaper || profile.wallpaperUrl || profile.wallpaperId || "";
     const bioText = String(profile.bio || profile.description || "").trim();
@@ -185,7 +196,54 @@
           : tr("block", "Заблокувати");
       });
     }
+    
+    const freezeLabelEl = el("span", { text: tr("freeze-user", "Заморозити користувача") });
+    const freezeBtn =
+      isAuthorized && canModerateUsers
+        ? el(
+            "button",
+            {
+              type: "button",
+              className: "btn btn-danger",
+              onClick: async () => {
+                try {
+                  const frozenSnap = await global.db.ref(`moderation/users/${uid}`).once("value");
+                  const currentStatus = frozenSnap.val()?.status;
+                  const isFrozen = currentStatus === "frozen_soft";
+                  if (isFrozen) {
+                    await global.db.ref(`moderation/users/${uid}`).update({
+                      status: null,
+                      frozenAt: null
+                    });
+                    freezeLabelEl.textContent = tr("freeze-user", "Заморозити користувача");
+                    global.VV.showToast(tr("user-unfrozen", "Користувача розморожено"), "info");
+                  } else if (currentStatus && currentStatus !== "active") {
+                    global.VV.showToast("Неможливо змінити поточний статус користувача", "warning");
+                  } else {
+                    await global.db.ref(`moderation/users/${uid}`).set({
+                      status: "frozen_soft",
+                      frozenAt: Date.now()
+                    });
+                    freezeLabelEl.textContent = tr("unfreeze-user", "Розморозити користувача");
+                    global.VV.showToast(tr("user-frozen", "Користувача заморожено"), "info");
+                  }
+                } catch (err) {
+                  global.VV.showToast("Не вдалося оновити заморозку", "error");
+                }
+              }
+            },
+            icon("ac_unit"),
+            freezeLabelEl
+          )
+        : null;
 
+    if (freezeBtn && currentUser) {
+      global.VV.isUserFrozenByMe(currentUser.uid, uid).then((frozen) => {
+        freezeLabelEl.textContent = frozen
+          ? tr("unfreeze-user", "Розморозити користувача")
+          : tr("freeze-user", "Заморозити користувача");
+      });
+    }
     const shareProfileBtn = el(
       "button",
       {
@@ -493,6 +551,7 @@
           "div",
           { className: "profile-nt-actions" },
           editProfileBtn,
+          freezeBtn,
           subscribeBtn,
           blockBtn,
           shareProfileBtn
