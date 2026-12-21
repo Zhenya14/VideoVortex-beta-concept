@@ -400,7 +400,10 @@
         (snap) => {
           clear(postsGrid);
           const items = [];
-          snap.forEach((c) => items.push({ key: c.key, ...c.val() }));
+          snap.forEach((c) => {
+            const p = c.val();
+            items.push({ key: c.key, ...p });
+        });
           statPosts.update(items.length);
           if (!items.length) {
             postsGrid.appendChild(
@@ -411,13 +414,20 @@
             );
             return;
           }
-          items.reverse().forEach((post) => {
+          items.reverse().forEach((p) => {
             postsGrid.appendChild(
-              global.VVComponents.createPhotoCard(post.key, post, {
+              global.VVComponents.createPhotoCard(p.key, p, {
                 isOwner: isOwnProfile,
                 onDelete: async (photoKey) => {
                   try {
                     await global.db.ref(`photos/${photoKey}`).remove();
+                    await global.db.ref(`feed/photos/${photoKey}`).remove();
+                    await global.storage.ref(`photos/${photoKey}`).delete()
+                    .catch(error => {
+      if (error.code !== 'storage/object-not-found') {
+        throw error;
+      }
+    });
                     global.VV.showToast("Допис видалено", "success");
                   } catch (err) {
                     global.VV.showToast("Не вдалося видалити допис", "error");
@@ -427,7 +437,6 @@
             );
           });
         },
-        () => {}
       );
 
       const archiveRef = global.db.ref(`users/${uid}/archive`);
@@ -437,7 +446,10 @@
         (snap) => {
           clear(archiveTbody);
           const items = [];
-          snap.forEach((c) => items.push({ id: c.key, ...c.val() }));
+          snap.forEach((c) => {
+            const a = c.val();
+            items.push({ id: c.key, ...a });
+        });
           if (!items.length) {
             archiveTbody.appendChild(
               el(
@@ -463,7 +475,6 @@
             );
           });
         },
-        () => {}
       );
 
       const repostsRef = global.db.ref(`reposts/${uid}`);
@@ -473,7 +484,10 @@
         (snap) => {
           clear(repostsGrid);
           const items = [];
-          snap.forEach((c) => items.push({ id: c.key, ...c.val() }));
+          snap.forEach((c) => {
+            const r = c.val();
+            items.push({ id: c.key, ...r });
+          });
           if (!items.length) {
             repostsGrid.appendChild(
               global.VVComponents.createEmptyNotice(

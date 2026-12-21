@@ -486,27 +486,7 @@ await fn({ uid });
     });
 
     document.getElementById("anonymous-login-btn")?.addEventListener("click", async () => {
-      if (!global.auth) return;
-      global.VVBus?.emit("feedback:clear", { scope: "auth" });
-      setAuthEnteringState("entering", "auth-entering");
-      try {
-        const cred = await global.auth.signInAnonymously();
-        const uid = cred.user.uid;
-        await global.db.ref(`users/${uid}`).update({
-          name: "Гість",
-          anonymous: true,
-          color: global.VV.pickSolidColor(uid),
-          createdAt: new Date().toISOString()
-        });
-        await completeAuthFlow("Ви увійшли як гість", "info");
-      } catch (err) {
-        setAuthEnteringState("idle");
-        global.VVFeedback.notify({
-          scope: "auth",
-          type: "error",
-          message: formatAuthError(err)
-        });
-      }
+      global.VVRouter?.navigate?.("home");
     });
 
     bindVerificationFocusCheck();

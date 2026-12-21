@@ -801,6 +801,13 @@ const supportAuthorBtn =
               });
               if (!ok) return;
               await global.db.ref(`videos/${videoKey}`).remove();
+              await global.db.ref(`feed/videos/${videoKey}`).remove();
+                    await global.storage.ref(`videos/${videoKey}`).delete()
+                    .catch(error => {
+      if (error.code !== 'storage/object-not-found') {
+        throw error;
+      }
+    });
               global.VV.showToast("Відео видалено", "success");
               global.VVRouter.navigate("home");
             }
@@ -1203,7 +1210,10 @@ const supportAuthorBtn =
       activeCommentsHandler = (snap) => {
         clear(commentsList);
         const items = [];
-        snap.forEach((child) => items.push({ key: child.key, ...child.val() }));
+        snap.forEach((child) => {
+          const comment = child.val();
+          items.push({ key: child.key, ...comment });
+        });
 
         items.reverse().forEach((c) => {
           if (c.isPrivate) {
