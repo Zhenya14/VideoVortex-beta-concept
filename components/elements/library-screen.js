@@ -85,6 +85,33 @@
         ),
         el(
           "div",
+          { className: "panel-card year-summary-card" },
+          el(
+            "div",
+            { className: "section-header" },
+            el(
+              "h3",
+              { className: "section-title" },
+              icon("auto_awesome"),
+              " ",
+              el("span", { "data-i18n": "year-summary-title", text: "Мій 2026" })
+            )
+          ),
+          el("p", {
+            className: "year-summary-description",
+            "data-i18n": "year-summary-description",
+            text: "Твоя активність у 2026 році: перегляди, дописи, відео та коментарі."
+          }),
+          el(
+            "button",
+            { type: "button", className: "btn btn-primary", id: "open-year-summary-btn" },
+            icon("auto_awesome"),
+            el("span", { "data-i18n": "year-summary-open", text: "Показати підсумок" })
+          ),
+          el("div", { id: "year-summary-results", className: "hidden", "aria-live": "polite" })
+        ),
+        el(
+          "div",
           { className: "panel-card" },
           el(
             "div",

@@ -20,6 +20,48 @@
   gap: 14px;
 }
 
+.year-summary-card {
+  border-color: var(--glass-border-strong);
+}
+
+.year-summary-description,
+.year-summary-note,
+.year-summary-empty {
+  color: var(--text-secondary);
+}
+
+.year-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.year-summary-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+}
+
+.year-summary-stat-value {
+  color: var(--text-primary);
+  font-size: 24px;
+}
+
+.year-summary-stat-label {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.year-summary-top-creator {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
 .profile-avatar-lg {
   width: 64px;
   height: 64px;

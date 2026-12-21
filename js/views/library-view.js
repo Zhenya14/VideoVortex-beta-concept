@@ -4,6 +4,135 @@
   const { el, clear } = global.VV;
 
   let activeLibraryRefs = [];
+  const SUMMARY_YEAR = 2026;
+
+  function tr(key, fallback, params) {
+    const translated = global.t?.(key, params);
+    return translated && translated !== key ? translated : fallback;
+  }
+
+  function countPublicationsForYear(snapshot, uid) {
+    let count = 0;
+
+    snapshot.forEach((child) => {
+      const item = child.val() || {};
+      const publishDate = new Date(item.publishDate);
+      if (
+        item.authorUid === uid &&
+        !Number.isNaN(publishDate.getTime()) &&
+        publishDate.getUTCFullYear() === SUMMARY_YEAR
+      ) {
+        count += 1;
+      }
+    });
+
+    return count;
+  }
+
+  function getYearSummary(historySnapshot, commentSnapshot, postSnapshot, videoSnapshot, uid) {
+    let watchedVideoCount = 0;
+    const creatorCounts = new Map();
+
+    historySnapshot.forEach((child) => {
+      const item = child.val() || {};
+      const playedAt = new Date(item.lastPlayed);
+      if (Number.isNaN(playedAt.getTime()) || playedAt.getUTCFullYear() !== SUMMARY_YEAR) return;
+
+      watchedVideoCount += 1;
+      const creator = String(item.author || "").trim();
+      if (creator) creatorCounts.set(creator, (creatorCounts.get(creator) || 0) + 1);
+    });
+
+    const topCreator = [...creatorCounts.entries()].sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+    )[0];
+
+    return {
+      watchedVideoCount,
+      publishedCommentCount: countPublicationsForYear(commentSnapshot, uid),
+      publishedPostCount: countPublicationsForYear(postSnapshot, uid),
+      publishedVideoCount: countPublicationsForYear(videoSnapshot, uid),
+      creatorCount: creatorCounts.size,
+      topCreator: topCreator ? { name: topCreator[0], videoCount: topCreator[1] } : null
+    };
+  }
+
+  function createYearSummaryStat(value, label) {
+    return el(
+      "div",
+      { className: "year-summary-stat" },
+      el("strong", { className: "year-summary-stat-value", text: String(value) }),
+      el("span", { className: "year-summary-stat-label", text: label })
+    );
+  }
+
+  function renderYearSummary(results, summary) {
+    clear(results);
+    const hasActivity = [
+      summary.watchedVideoCount,
+      summary.publishedCommentCount,
+      summary.publishedPostCount,
+      summary.publishedVideoCount
+    ].some((count) => count > 0);
+
+    if (!hasActivity) {
+      results.appendChild(
+        el("p", {
+          className: "year-summary-empty",
+          text: tr("year-summary-empty", "Поки немає активності або публікацій за 2026 рік.")
+        })
+      );
+      results.classList.remove("hidden");
+      return;
+    }
+
+    const stats = el(
+      "div",
+      { className: "year-summary-stats" },
+      createYearSummaryStat(
+        summary.watchedVideoCount,
+        tr("year-summary-videos", "Унікальних переглянутих відео")
+      ),
+      createYearSummaryStat(
+        summary.publishedCommentCount,
+        tr("year-summary-comments", "Опублікованих коментарів")
+      ),
+      createYearSummaryStat(
+        summary.publishedPostCount,
+        tr("year-summary-posts", "Опублікованих дописів")
+      ),
+      createYearSummaryStat(
+        summary.publishedVideoCount,
+        tr("year-summary-published-videos", "Опублікованих відео")
+      ),
+      createYearSummaryStat(summary.creatorCount, tr("year-summary-creators", "Авторів"))
+    );
+    results.appendChild(stats);
+
+    if (summary.topCreator) {
+      results.appendChild(
+        el("p", {
+          className: "year-summary-top-creator",
+          text: tr(
+            "year-summary-top-creator",
+            "Найбільше різних відео від автора: {author} ({count})",
+            { author: summary.topCreator.name, count: summary.topCreator.videoCount }
+          )
+        })
+      );
+    }
+
+    results.appendChild(
+      el("p", {
+        className: "year-summary-note",
+        text: tr(
+          "year-summary-note",
+          "Переглянуті відео враховуються як унікальні за останньою датою в історії; публікації — за датою створення."
+        )
+      })
+    );
+    results.classList.remove("hidden");
+  }
 
   function detachLibraryRefs() {
     activeLibraryRefs.forEach((ref) => {
@@ -191,6 +320,32 @@
   }
 
   function initLibraryView() {
+    document.getElementById("open-year-summary-btn")?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const currentUser = global.VVState?.currentUser;
+      const results = document.getElementById("year-summary-results");
+      if (!currentUser || !global.db || !results) return;
+
+      button.disabled = true;
+      try {
+        const [historySnapshot, commentSnapshot, postSnapshot, videoSnapshot] = await Promise.all([
+          global.db.ref(`users/${currentUser.uid}/history`).once("value"),
+          global.db.ref("comments").orderByChild("authorUid").equalTo(currentUser.uid).once("value"),
+          global.db.ref("photos").orderByChild("authorUid").equalTo(currentUser.uid).once("value"),
+          global.db.ref("videos").orderByChild("authorUid").equalTo(currentUser.uid).once("value")
+        ]);
+        renderYearSummary(
+          results,
+          getYearSummary(historySnapshot, commentSnapshot, postSnapshot, videoSnapshot, currentUser.uid)
+        );
+      } catch (error) {
+        console.error("Не вдалося завантажити підсумок року:", error);
+        global.VV.showToast(tr("year-summary-error", "Не вдалося завантажити підсумок року."), "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+
     document.getElementById("clear-history-btn")?.addEventListener("click", async () => {
       const currentUser = global.VVState?.currentUser;
       if (!currentUser) return;
