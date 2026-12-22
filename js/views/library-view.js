@@ -156,7 +156,10 @@
         (snap) => {
           clear(historyRow);
           const items = [];
-          snap.forEach((c) => items.push({ key: c.key, ...c.val() }));
+          snap.forEach((c) => {
+            const history = c.val();
+            items.push({ key: c.key, ...history });
+          });
           if (!items.length) {
             historyRow.appendChild(
               global.VVComponents.createEmptyNotice("Історія переглядів порожня")
@@ -184,7 +187,10 @@
         (snap) => {
           clear(savedRow);
           const items = [];
-          snap.forEach((c) => items.push({ pushKey: c.key, ...c.val() }));
+          snap.forEach((c) => {
+            const savedVideos = c.val();
+            items.push({ pushKey: c.key, ...savedVideos });
+        });
           if (!items.length) {
             savedRow.appendChild(
               global.VVComponents.createEmptyNotice("Немає збережених відео")
@@ -212,7 +218,10 @@
         (snap) => {
           clear(repostsRow);
           const items = [];
-          snap.forEach((c) => items.push({ pushKey: c.key, ...c.val() }));
+          snap.forEach((c) => {
+            const reposts = c.val();
+            items.push({ pushKey: c.key, ...reposts });
+        });
           if (!items.length) {
             repostsRow.appendChild(
               global.VVComponents.createEmptyNotice("Репостів поки немає")
@@ -240,7 +249,10 @@
         (snap) => {
           clear(archiveBody);
           const items = [];
-          snap.forEach((c) => items.push({ id: c.key, ...c.val() }));
+          snap.forEach((c) => {
+            const archives = c.val();
+            items.push({ id: c.key, ...archives });
+        });
           if (!items.length) {
             archiveBody.appendChild(
               el(

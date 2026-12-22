@@ -799,8 +799,8 @@ button.search-close-btn:hover {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
   will-change: transform, opacity;
   background-color: var(--glass-bg-strong);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: url(#displacementFilter) blur(16px) saturate(185%);
+  -webkit-backdrop-filter: url(#displacementFilter) blur(16px) saturate(185%);
   border: 1px solid var(--glass-border-strong);
   width: 43px;
   height: 43px;
@@ -977,8 +977,8 @@ button.search-close-btn:hover {
   border-radius: 50%;
   corner-shape: round;
   background-color: var(--glass-bg-strong);
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  backdrop-filter: url(#displacementFilter) blur(16px) saturate(185%);
+  -webkit-backdrop-filter: url(#displacementFilter) blur(16px) saturate(185%);
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--glass-highlight), var(--shadow-md);
   color: var(--text-primary);

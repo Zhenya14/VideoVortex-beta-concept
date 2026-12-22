@@ -248,6 +248,7 @@
 
   function syncAuthVisibility(isAuthorized, hasSession) {
     document.getElementById("plus-button")?.classList.toggle("hidden", !isAuthorized);
+    document.getElementById("smart-menu")?.classList.toggle("is-authorized", isAuthorized);
     document.getElementById("desktop-plus-btn")?.classList.toggle("hidden", !isAuthorized);
     document.getElementById("notification-bell")?.classList.toggle("hidden", !isAuthorized);
     document.getElementById("photos-new-post-btn")?.classList.toggle("hidden", !isAuthorized);
